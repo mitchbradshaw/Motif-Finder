@@ -203,6 +203,62 @@ def summary_of(store: Store, combo: str):
             "ratio": (tot / tot_null) if tot_null > 0 else None}
 
 
+def _pairs_one_to_one(adj: list[list[int]], n_right: int) -> int:
+    """The largest pairing of left items with right items, each used at most once, along the edges in adj (Kuhn's
+    augmenting paths: a few hundred drops a side, so plain recursion is enough)."""
+    owner = [-1] * n_right
+
+    def place(i: int, seen: set[int]) -> bool:
+        for j in adj[i]:
+            if j in seen:
+                continue
+            seen.add(j)
+            if owner[j] < 0 or place(owner[j], seen):
+                owner[j] = i
+                return True
+        return False
+
+    return sum(place(i, set()) for i in range(len(adj)))
+
+
+def agreement_of(store: Store, sid: int) -> dict:
+    """Machine vs human on one electrode (7 Dec): the researcher's accepted drops there and how many Auto-detect found;
+    of Auto-detect's drops on stretches the researcher judged yes or no (the same rule as Judge five: half of the
+    shorter span), how many were judged yes.
+
+    "Found" pairs drops one to one: an Auto-detect drop is credited with at most one accepted drop, however many it
+    spans. On split gill CH4 one 17-minute Auto-detect drop spans 7 accepted drops; it found one of them, not seven.
+    The accepted drops such a drop runs together ("merged") and the Auto-detect drops that do it ("merging") are
+    counted, so the page can say where the researcher saw several drops and Auto-detect saw one."""
+    lib = [e for e in store.library["events"] if e["slice"] == sid]
+    auto = store.auto(sid)["events"]
+    spans = [(e["top"], (e.get("recovery") or e["bottom"]) + 1) for e in lib]
+    adj = [[j for j, a in enumerate(auto) if _overlap(p, q, a["s"], a["e"]) > 0] for p, q in spans]
+    found = _pairs_one_to_one(adj, len(auto))
+    by_auto: dict[int, list[int]] = {}
+    for i, js in enumerate(adj):
+        for j in js:
+            by_auto.setdefault(j, []).append(i)
+    many = [ii for ii in by_auto.values() if len(ii) > 1]
+    merged = len({i for ii in many for i in ii})
+    judged = [r for r in store.researcher if r["slice"] == sid and r["verdict"] in ("yes", "no")]
+    n_judged = n_yes = 0
+    for a in auto:
+        best = None
+        for r in judged:
+            ov = _overlap(a["s"], a["e"], r["start"], r["end"])
+            if ov <= 0:
+                continue
+            frac = ov / max(1, min(a["e"] - a["s"], r["end"] - r["start"]))
+            if frac >= 0.5 and (best is None or frac > best[0]):
+                best = (frac, r["verdict"])
+        if best:
+            n_judged += 1
+            n_yes += best[1] == "yes"
+    return {"slice": sid, "accepted": len(lib), "found": found, "auto": len(auto), "auto_judged": n_judged,
+            "auto_accepted": n_yes, "merged": merged, "merging": len(many)}
+
+
 def auto_summary(store: Store):
     per, by_ds = [], {}
     for sid, s in store.slices.items():
@@ -386,6 +442,16 @@ def create_station(*, station: int, admin_key: str, hub: str | None, dist: Path 
             raise HTTPException(404, f"no slice {sid}")
         return store.auto(sid)
 
+    agreement_cache: dict[int, dict] = {}
+
+    @app.get("/api/demo/agreement/{sid}")
+    def agreement(sid: int):
+        if sid not in store.slices:
+            raise HTTPException(404, f"no slice {sid}")
+        if sid not in agreement_cache:
+            agreement_cache[sid] = agreement_of(store, sid)
+        return agreement_cache[sid]
+
     @app.get("/api/demo/chain/{combo}/{sid}")
     def chain(combo: str, sid: int):
         if combo not in store.combos or sid not in store.slices:
@@ -497,7 +563,7 @@ def create_station(*, station: int, admin_key: str, hub: str | None, dist: Path 
 
     @app.post("/api/demo/seed/sketch")
     def sketch_seed(body: Sketch):
-        """Draw a shape (8 Dec): the drawn curve searched on every channel, by the shared seed worker."""
+        """Draw a shape (7 Dec): the drawn curve searched on every channel, by the shared seed worker."""
         t0 = time.perf_counter()
         if seed_worker:
             try:

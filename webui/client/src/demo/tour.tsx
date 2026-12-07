@@ -16,6 +16,9 @@ export const STEPS: TourStep[] = [
     text: 'The strip on top is all 24 hours. Drag on it to move the window.' },
   { route: 'explore', target: 'auto', title: 'Find them all', wait: 'auto',
     text: 'Press Auto-detect: MycoWave finds every drop on its own, and shades each by how sure it is.' },
+  // 7 Dec: the heartbeat, heard
+  { route: 'explore', target: 'listen', title: 'Hear it', wait: 'listen',
+    text: "Press Listen: these four hours replay in 16 seconds, every drop a beat. That is a lion's mane's heartbeat." },
   { route: 'explore', target: 'trace', title: 'Mark a stretch', wait: 'span', skip: 'span',
     text: 'Drag across the trace to mark a stretch, or tap one of the purple drops.' },
   { route: 'explore', target: 'analyse-btn', title: 'Take it apart', wait: 'analyse',
@@ -44,6 +47,9 @@ export const STEPS: TourStep[] = [
     text: m => `Every match closer than chance allows, across the ${breadth(m).channels} electrodes. Try the CH14 wide drop on the shelf: it turns up in oyster too.` },
   { route: 'stats', target: 'icicles', title: 'The population',
     text: 'How often, how regular, and every event at its own size: big and small drops share one shape.' },
+  // 7 Dec: the visitor's own question
+  { route: 'seed', target: 'seed-draw', title: 'Your turn',
+    text: 'Draw any shape you like, and MycoWave searches all four recordings for it. A sharp drop is everywhere; a wave lives only in split gill.' },
 ]
 
 const KEY = 'mw.tour'

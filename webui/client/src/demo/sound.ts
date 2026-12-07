@@ -1,4 +1,4 @@
-/* Hear it (8 Dec): a stretch of recording played as sound, many times faster than life. A soft tone follows the
+/* Hear it (7 Dec): a stretch of recording played as sound, many times faster than life. A soft tone follows the
    voltage (higher voltage, higher pitch) and every drop is a short "tock", louder the deeper it is. Regular trains
    sound like a heartbeat; bursty ones stumble. Plain Web Audio: nothing to load, works offline, and the context is
    made inside the click (browsers only allow sound that a tap started). */
@@ -22,6 +22,21 @@ export function audioContext(): AudioContext | null {
   const ctx = new AC()
   void ctx.resume()
   return ctx
+}
+
+let armed: AudioContext | null = null
+
+/** A tap that leads to sound on the next page (the welcome screen's "Hear the heartbeat"): the context is made inside
+ *  that tap and handed to the page that plays. */
+export function armAudio() {
+  if (armed) void armed.close()
+  armed = audioContext()
+}
+
+export function takeArmedAudio(): AudioContext | null {
+  const c = armed
+  armed = null
+  return c
 }
 
 /** Play `curve` (0..1, any length) as a tone and `events` as tocks over `seconds`; returns a stop function. `onTick`

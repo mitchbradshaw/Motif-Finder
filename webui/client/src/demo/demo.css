@@ -83,6 +83,12 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 .side { display: flex; flex-direction: column; gap: 14px; }
 .side .card { display: flex; flex-direction: column; gap: 10px; }
 .side .btn { width: 100%; }
+.side .btn.lib-btn { border-color: #22a06b; color: #1a8a5a; font-weight: 600; }
+.lg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 3px; }
+.lg-lib { background: #22a06b; opacity: 0.6; } .lg-auto { background: #8e5cf7; opacity: 0.6; }
+.lib-legend { display: flex; flex-direction: column; gap: 3px; }
+.tri { display: inline-block; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; margin-right: 5px; vertical-align: 0; }
+.tri-down { border-top: 8px solid #8e5cf7; } .tri-up { border-bottom: 8px solid #22a06b; }
 .stat-line { font-size: 14px; color: var(--text-2); }
 
 .chain { display: flex; flex-direction: column; gap: 10px; }
@@ -150,7 +156,7 @@ table.cmp tr.mine td { font-weight: 600; background: var(--blue-100); }
 .train-row { display: grid; grid-template-columns: 56px 330px 1fr 120px; gap: 10px; align-items: center; font-size: 13px; }
 .train-acts { display: inline-flex; justify-content: flex-end; gap: 4px; }
 .rhythm-badge { margin-left: 8px; }
-/* inside a train (8 Dec) */
+/* inside a train (7 Dec) */
 .train-block.on { background: #faf8ff; border-radius: 12px; padding: 6px 8px 12px; margin: 0 -8px; }
 .train-detail { display: flex; flex-direction: column; gap: 10px; padding: 8px 4px 2px; }
 .train-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: 15px; }
@@ -172,7 +178,7 @@ table.cmp tr.mine td { font-weight: 600; background: var(--blue-100); }
 .seed-card.on { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(13,148,136,0.15); }
 .seed-name { font-weight: 600; font-size: 14px; }
 .seed-result { display: flex; flex-direction: column; gap: 14px; }
-/* draw a shape (8 Dec) */
+/* draw a shape (7 Dec) */
 .draw-card { border-style: dashed; border-color: var(--teal); }
 .draw-card .seed-name { color: var(--teal); }
 .draw-panel h3 { margin-bottom: 12px; }
@@ -201,6 +207,8 @@ table.cmp tr.mine td { font-weight: 600; background: var(--blue-100); }
 /* one column per recording; --n is set from the manifest on the element */
 .stats-grid { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 14px; }
 .stats-col { display: flex; flex-direction: column; gap: 12px; }
+.regularity { padding-bottom: 8px; }
+.reg-lab { font-family: var(--font-ui); font-size: 13px; font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
 /* the Latin name on its own line in every column, so a long name ("Chocolate oyster") does not push its rows down */
 .stats-col .ds-head { flex-direction: column; align-items: flex-start; gap: 0; }
 .num-row { font-size: 14px; color: var(--muted); } .num-row b { font-size: 22px; color: var(--text); font-family: var(--font-mono); }
@@ -217,6 +225,10 @@ table.cmp tr.mine td { font-weight: 600; background: var(--blue-100); }
 .hero h1 { font-size: 46px; margin: 0; letter-spacing: -0.02em; } .hero h1 span { color: var(--blue); }
 .lede { font-size: 19px; color: var(--text-2); max-width: 720px; line-height: 1.5; margin: 12px 0 24px; }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.jumps { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; font-size: 14px; }
+.jump { display: inline-flex; align-items: center; gap: 7px; background: #fff; border: 1.5px solid var(--teal); color: #0b7a70;
+  border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: 14px; }
+.jump:hover { background: #e6f6f4; }
 .species { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 14px; }
 .sp-card p { font-size: 14px; color: var(--text-2); margin: 8px 0 4px; }
 .sp-head i { color: var(--muted); font-size: 13px; }

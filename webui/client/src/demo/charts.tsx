@@ -17,7 +17,10 @@ export function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number]
   return [ref, w]
 }
 
-export type Box = { s: number; e: number; tone?: 'auto' | 'mine' | 'ref' | 'lib' | 'match'; alpha?: number; mark?: number | null }
+/** An event drawn on a trace. `row: 'bottom'` puts its marker along the bottom edge, pointing up (the researcher's
+ *  drops, 7 Dec), so a layer of drops narrower than a pixel still reads against the machine's row along the top. */
+export type Box = { s: number; e: number; tone?: 'auto' | 'mine' | 'ref' | 'lib' | 'match'; alpha?: number; mark?: number | null;
+  row?: 'top' | 'bottom' }
 
 const TONE: Record<string, string> = { auto: '#8e5cf7', mine: '#0a84ff', ref: '#e8900c', lib: '#22a06b', match: '#0d9488' }
 
@@ -116,9 +119,12 @@ export function Trace({ sid, fs, a, b, height = 220, combo, boxes, span, onSpan,
             const x0 = geo.X(bx.s), x1 = geo.X(bx.e)
             if (x1 < 0 || x0 > w) return null
             const col = TONE[bx.tone ?? 'mine']
+            const xm = bx.mark != null ? geo.X(bx.mark) : null, yb = padT + plotH
             return <g key={i}>
-              <rect x={x0} y={padT} width={Math.max(1.5, x1 - x0)} height={plotH} fill={col} opacity={(bx.alpha ?? 0.6) * 0.28} />
-              {bx.mark != null && <path d={`M${geo.X(bx.mark) - 4},${padT + 1}L${geo.X(bx.mark) + 4},${padT + 1}L${geo.X(bx.mark)},${padT + 8}Z`} fill={col} opacity={bx.alpha ?? 0.9} />}
+              <rect x={x0} y={padT} width={Math.max(bx.row === 'bottom' ? 2.5 : 1.5, x1 - x0)} height={plotH} fill={col} opacity={(bx.alpha ?? 0.6) * 0.28} />
+              {xm != null && (bx.row === 'bottom'
+                ? <path d={`M${xm - 4.5},${yb - 1}L${xm + 4.5},${yb - 1}L${xm},${yb - 9}Z`} fill={col} opacity={bx.alpha ?? 0.9} />
+                : <path d={`M${xm - 4},${padT + 1}L${xm + 4},${padT + 1}L${xm},${padT + 8}Z`} fill={col} opacity={bx.alpha ?? 0.9} />)}
             </g>
           })}
           <path d={geo.d} fill={ghost ? '#c7cbd1' : (color ?? '#1f2937')} stroke={ghost ? '#c7cbd1' : (color ?? '#1f2937')} strokeWidth={0.6} />

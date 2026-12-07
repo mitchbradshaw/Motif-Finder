@@ -38,7 +38,7 @@ export function SeedPage() {
       e => { setErr(String(e.message || e)); setSearching(false) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thread.seed, liveKey])
-  // draw a shape (8 Dec): the drawing searched is kept in the thread, so Back and a reload show its results again
+  // draw a shape (7 Dec): the drawing searched is kept in the thread, so Back and a reload show its results again
   const [drawn, setDrawn] = useState<Seed | null>(null)
   const sk = thread.sketch ?? null
   const skKey = sk ? sketchKey(sk.values, sk.seconds) : null
@@ -87,7 +87,7 @@ export function SeedPage() {
       {drawing && answer}
       {drawing && <div className="sub-h shelf-h">Or pick a seed</div>}
       <div className="shelf" data-tour="shelf">
-        <button className={`seed-card draw-card${thread.seed === 'sketch' ? ' on' : ''}`} onClick={() => set({ seed: 'sketch' })} data-testid="seed-draw">
+        <button className={`seed-card draw-card${thread.seed === 'sketch' ? ' on' : ''}`} onClick={() => set({ seed: 'sketch' })} data-testid="seed-draw" data-tour="seed-draw">
           <div className="seed-name">Draw a shape</div>
           <div className="muted small">and find it in every mushroom</div>
           {sk ? <Spark snip={{ dt: 1, v: sk.values }} width={130} height={40} color="#0d9488" />

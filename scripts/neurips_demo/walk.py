@@ -105,6 +105,10 @@ async def walk_stops(page, timed, shot):
         await timed(f"explore({key[3:]})", page.click(f'[data-testid="{key}"]'), f'[data-testid="{key}"].on')
         await page.wait_for_load_state("networkidle")
         await shot(f"explore({key[3:]})")       # again, now that its trace has arrived (the first is mid-load)
+    # 7 Dec: the researcher's drops beside Auto-detect's, and the view as sound (started, then stopped)
+    await timed("researcher's drops", page.click('[data-testid="lib-btn"]'), '[data-testid="lib-legend"]')
+    await timed("listen", page.click('[data-testid="listen-btn"]'), '[data-testid="listen-note"]')
+    await page.click('[data-testid="listen-btn"]')
     box = await page.locator('[data-testid="explore-trace"] svg').bounding_box()
     await page.mouse.move(box["x"] + box["width"] * 0.42, box["y"] + 120)
     await page.mouse.down()
@@ -121,10 +125,21 @@ async def walk_stops(page, timed, shot):
         sel = '[data-testid="judge-summary"]' if i == 4 else '[data-testid="judge-trace"] svg'
         await timed(f"verdict{i + 1}", page.click(f'[data-testid="{v}"]'), sel)
     await timed("library", page.click('[data-testid="to-library"]'), '[data-testid^="fam-"]')
+    # 7 Dec: inside the first long train, its rhythm
+    await timed("train rhythm", page.click('[data-testid^="train-inside-"] >> nth=0'), '[data-testid^="train-detail-"]')
     await timed("family", page.click('[data-testid^="fam-"] >> nth=0'), '[data-testid="family-detail"]')
     await timed("seed(family)", page.click('[data-testid="family-seed"]'), '[data-testid="seed-summary"], [data-testid="seed-searching"]')
     await page.wait_for_selector('[data-testid="seed-summary"]', timeout=30000)
     await timed("seed(shelf)", page.click('[data-testid^="seed-S"] >> nth=0'), '[data-testid="seed-gallery"]')
+    # 7 Dec: draw a shape by hand (a fall, then a slow climb) and search for it, live, with the other visitors
+    await timed("draw", page.click('[data-testid="seed-draw"]'), '[data-testid="sketch-pad"] svg')
+    pad = await page.locator('[data-testid="sketch-pad"] svg').bounding_box()
+    await page.mouse.move(pad["x"] + pad["width"] * 0.05, pad["y"] + pad["height"] * 0.25)
+    await page.mouse.down()
+    for fx, fy in ((0.35, 0.25), (0.42, 0.85), (0.7, 0.55), (0.95, 0.35)):
+        await page.mouse.move(pad["x"] + pad["width"] * fx, pad["y"] + pad["height"] * fy, steps=8)
+    await page.mouse.up()
+    await timed("seed(drawn)", page.click('[data-testid="sketch-search"]'), '[data-testid="seed-verdict"]', timeout=30000)
     # the last family: its own seed finds fewer than 3 matches closer than chance, so it is not on the shelf; the
     # Seed page must still answer it (a blank page here was a dead end)
     await timed("library again", page.click('[data-testid="stop-library"]'), '[data-testid^="fam-"]')
@@ -164,7 +179,7 @@ async def walk_tour(page, timed, errs):
             await nxt.click()
         else:
             # a waiting step: do what it points at
-            spot = {"Find them all": '[data-testid="auto-btn"]', "Mark a stretch": None,
+            spot = {"Find them all": '[data-testid="auto-btn"]', "Hear it": '[data-testid="listen-btn"]', "Mark a stretch": None,
                     "Take it apart": '[data-testid="analyse-btn"]', "Build your own": '[data-testid="knob-slope_sigma"] button >> nth=2',
                     "Run it everywhere": '[data-testid="run-btn"]', "People decide": '[data-testid="judge-btn"]',
                     "Your verdict": None, "The Library": '[data-testid^="fam-"] >> nth=0',

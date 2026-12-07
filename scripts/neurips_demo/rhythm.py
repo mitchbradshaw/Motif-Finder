@@ -1,4 +1,4 @@
-"""A train's rhythm, for the NeurIPS demo's Library (8 Dec): do its drops come in two kinds, and does one kind follow
+"""A train's rhythm, for the NeurIPS demo's Library (7 Dec): do its drops come in two kinds, and does one kind follow
 the other more often than a shuffled order would?
 
 The question comes from the 23 Nov drop analysis: lion's mane CH14's train is thin and wide drops that alternate. Here

@@ -1,4 +1,4 @@
-/* Inside a train (8 Dec): its drops in order, by kind when there are two kinds of drop; what follows what, against a
+/* Inside a train (7 Dec): its drops in order, by kind when there are two kinds of drop; what follows what, against a
    shuffled order; the gap to the next drop; and the train as sound, thin drops ticking high and wide ones low.
    Lion's mane CH14's train is thin and wide drops that take turns (the 23 Nov finding, rhythm.py). */
 import { useEffect, useRef, useState } from 'react'

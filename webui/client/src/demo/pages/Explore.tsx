@@ -2,8 +2,8 @@
    pool, v4, drops only); a drag marks a stretch to analyse or to search for. */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Overview, Trace, type Box } from '../charts'
-import { audioContext, play, playSeconds } from '../sound'
-import { api, fmtDur, fmtH, fmtHms, go, useAsync, useDemo } from '../store'
+import { audioContext, play, playSeconds, takeArmedAudio } from '../sound'
+import { api, fmtDur, fmtH, fmtHms, go, numWord, useAsync, useDemo } from '../store'
 import { onTourSkip, tourSignal } from '../tour'
 
 const ZOOMS: [string, number][] = [['24 h', 24 * 3600], ['6 h', 6 * 3600], ['2 h', 2 * 3600], ['30 min', 1800], ['5 min', 300]]
@@ -45,9 +45,16 @@ export function ExplorePage() {
   const ds = m.datasets.find(d => d.key === s.dataset)!
   const [a, b] = thread.view
   const auto = useAsync(() => api.auto(s.id), [s.id])
-  const boxes: Box[] = useMemo(() => !thread.autoOn || !auto.data ? [] :
+  // machine vs human (7 Dec): the researcher's accepted drops (green) beside Auto-detect's (purple)
+  const lib = useAsync(() => thread.libOn ? api.library() : Promise.resolve(null), [thread.libOn])
+  const agree = useAsync(() => api.agreement(s.id), [s.id])
+  const autoBoxes: Box[] = useMemo(() => !thread.autoOn || !auto.data ? [] :
     auto.data.events.map(e => ({ s: e.s, e: e.e, tone: 'auto', alpha: Math.max(0.35, e.confidence ?? 0.5), mark: e.extremum })), [thread.autoOn, auto.data])
-  const inView = boxes.filter(x => x.e > a && x.s < b).length
+  const libBoxes: Box[] = useMemo(() => !thread.libOn || !lib.data ? [] :
+    lib.data.events.filter(e => e.slice === s.id).map(e => ({ s: e.top, e: e.recovery ?? e.bottom + 2, tone: 'lib', alpha: 0.95, mark: e.bottom, row: 'bottom' })),
+  [thread.libOn, lib.data, s.id])
+  const boxes = useMemo(() => [...autoBoxes, ...libBoxes], [autoBoxes, libBoxes])
+  const inView = autoBoxes.filter(x => x.e > a && x.s < b).length
   const width = b - a
 
   const setView = (c: number, w = width) => {
@@ -70,17 +77,18 @@ export function ExplorePage() {
   const spanS = span ? (span[1] - span[0]) / s.fs : 0
   const seedWin = span ? seedWindow(s.n, s.fs, span[0], span[1], auto.data?.events ?? []) : null
 
-  // Hear it (8 Dec): the view as sound, the drops as beats, a playhead on the trace
+  // Hear it (7 Dec): the view as sound, the drops as beats, a playhead on the trace
   const [playhead, setPlayhead] = useState<number | null>(null)
   const [starting, setStarting] = useState(false)
   const stopRef = useRef<(() => void) | null>(null)
   useEffect(() => () => stopRef.current?.(), [])
   useEffect(() => { stopRef.current?.() }, [s.id, a, b])
-  const listen = () => {
-    if (stopRef.current) { stopRef.current(); return }
-    const ctx = audioContext()           // inside the tap: iPad Safari plays only what a tap started
+  const listen = (pre?: AudioContext) => {
+    if (stopRef.current) { stopRef.current(); if (pre) void pre.close(); return }
+    const ctx = pre ?? audioContext()    // inside the tap: iPad Safari plays only what a tap started
     if (!ctx) return
     if (!thread.autoOn) set({ autoOn: true })
+    tourSignal('listen')
     setStarting(true)
     const [p, q] = [a, b]
     api.signal(s.id, p, q, 400).then(env => {
@@ -98,6 +106,13 @@ export function ExplorePage() {
     }, () => { setStarting(false); void ctx.close() })
   }
   const playLen = playSeconds(width / s.fs / 3600)
+  // arrived from the welcome screen's "Hear the heartbeat": play as soon as the drops are known
+  useEffect(() => {
+    if (!auto.data) return
+    const ctx = takeArmedAudio()
+    if (ctx) listen(ctx)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto.data])
   useEffect(() => { if (span) tourSignal('span') }, [span])
   // the tour's "Mark a stretch" skipped: mark one around the first drop in view (or the middle of the view)
   useEffect(() => onTourSkip('span', () => {
@@ -128,7 +143,7 @@ export function ExplorePage() {
           <Overview sid={s.id} fs={s.fs} n={s.n} view={thread.view} onMove={c => setView(c)} boxes={boxes} />
           <div className="zoombar">
             {ZOOMS.map(([l, sec]) => <button key={l} className={`zoom${Math.abs(width - sec * s.fs) < 2 ? ' on' : ''}`} onClick={() => zoom(sec)}>{l}</button>)}
-            <button className={`zoom listen${playhead != null ? ' on' : ''}`} onClick={listen} data-testid="listen-btn" data-tour="listen"
+            <button className={`zoom listen${playhead != null ? ' on' : ''}`} onClick={() => listen()} data-testid="listen-btn" data-tour="listen"
               title="Hear this stretch: the voltage as a tone, every drop as a beat">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M11 5 6 9H2v6h4l5 4V5z" />{playhead == null && <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />}</svg>
@@ -154,10 +169,31 @@ export function ExplorePage() {
             </button>
             {thread.autoOn && auto.data && <div className="stat-line" data-testid="auto-count">
               <b>{auto.data.n}</b> drops in 24 h · <b>{inView}</b> in view
-              {span && <> · <b>{boxes.filter(x => x.e > span[0] && x.s < span[1]).length}</b> in your stretch</>}
+              {span && <> · <b>{autoBoxes.filter(x => x.e > span[0] && x.s < span[1]).length}</b> in your stretch</>}
             </div>}
             {thread.autoOn && <p className="hint">Darker means more confident.</p>}
             {auto.error && <div className="error-line">{auto.error.message}</div>}
+          </div>
+
+          <div className="card" data-tour="human">
+            <h3>The researcher's drops</h3>
+            <button className={`btn ${thread.libOn ? 'ghost' : 'lib-btn'}`} data-testid="lib-btn"
+              onClick={() => set({ libOn: !thread.libOn })}>{thread.libOn ? 'Hide accepted drops' : 'Show accepted drops'}</button>
+            {agree.data && <div className="stat-line" data-testid="agreement">{agree.data.accepted > 1
+              ? <><b>{agree.data.accepted}</b> accepted on {s.label} that day. Auto-detect found <b>{agree.data.found}</b> of them
+                ({Math.round(100 * agree.data.found / agree.data.accepted)}%).</>
+              : agree.data.accepted === 1
+                ? <>One drop accepted on {s.label} that day. Auto-detect {agree.data.found ? 'found it' : 'missed it'}.</>
+                : <>No drops accepted on {s.label} that day.</>}
+              {agree.data.merging > 0 && <> Where the researcher saw {numWord(agree.data.merged)} drops, Auto-detect saw {numWord(agree.data.merging)}.</>}
+              {agree.data.auto_judged === 1 && <> The one Auto-detect drop the researcher also judged was
+                {agree.data.auto_accepted ? ' accepted.' : ' turned down.'}</>}
+              {agree.data.auto_judged > 1 && <> Of the {agree.data.auto_judged} Auto-detect drops the researcher also judged,
+                <b> {Math.round(100 * agree.data.auto_accepted / agree.data.auto_judged)}%</b> were accepted.</>}</div>}
+            {thread.libOn && <p className="hint lib-legend" data-testid="lib-legend">
+              {thread.autoOn && <span><i className="tri tri-down" /> along the top: Auto-detect</span>}
+              <span><i className="tri tri-up" /> along the bottom: the researcher</span>
+              {thread.autoOn && <span className="muted">A pair, one above the other, is a drop both found.</span>}</p>}
           </div>
 
           <div className="card">

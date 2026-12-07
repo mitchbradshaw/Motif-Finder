@@ -1,8 +1,54 @@
 /* Stop 8 · Spike statistics: the events as a population, one column per recording, side by side. The same measures
    for whichever events you choose: your detector's, the researcher's accepted ones, or Auto-detect's. */
 import type { CSSProperties, ReactNode } from 'react'
-import { Bars, Hist, Icicles, Rose, Scatter } from '../charts'
+import { Bars, Hist, Icicles, Rose, Scatter, useWidth } from '../charts'
+import type { Stats } from '../api'
 import { api, comboLabel, fmtDur, fmtNum, useAsync, useDemo } from '../store'
+
+const DS_COL: Record<string, string> = { lions_mane: '#6b3fd4', oyster: '#0066d6', chocolate_oyster: '#7a4a26', split_gill: '#c27a0e' }
+
+/** How regular each recording's beat is (7 Dec): every recording on one line, by LV, from a metronome (0) through
+ *  random timing (1, like raindrops) to bursts (2 and over). LV compares each gap with the next, so a slow change of
+ *  pace does not count as irregular. */
+function RegularityScale({ S }: { S: Stats }) {
+  const { m } = useDemo()
+  const [ref, w] = useWidth<HTMLDivElement>()
+  const pts = m.datasets.map(ds => ({ key: ds.key, name: ds.name, lv: S[ds.key]?.lv ?? null }))
+    .filter((p): p is { key: string; name: string; lv: number } => p.lv !== null)
+    .sort((a, b) => a.lv - b.lv)
+  const H = 112, padL = 30, padR = 30, axisY = 78
+  const X = (v: number) => padL + (Math.min(v, 2) / 2) * (w - padL - padR)
+  // each label on the lowest of three rows where it clears the label before it (a visitor's own detector can put
+  // every recording within a few pixels of the others)
+  const ends = [-1e9, -1e9, -1e9]
+  const placed = pts.map(p => {
+    const x = X(p.lv), half = (7.2 * `${p.name} ${p.lv.toFixed(2)}`.length + 8) / 2
+    const cx = Math.max(padL - 20 + half, Math.min(w - half, x))
+    let r = ends.findIndex(e => e + 6 < cx - half)
+    if (r < 0) r = ends.indexOf(Math.min(...ends))
+    ends[r] = cx + half
+    return { ...p, x, cx, y: axisY - 16 - 18 * r }
+  })
+  return <div className="card regularity" data-testid="regularity">
+    <div className="block-h">How regular is each mushroom's beat?<span className="info"
+      title="LV compares each gap between drops with the next one: 0 for a metronome, 1 for random timing like raindrops, above 1 for bursts with long silences.">i</span></div>
+    <div ref={ref}>{w > 0 && <svg width={w} height={H}>
+      <defs><linearGradient id="regGrad" x1="0" x2="1"><stop offset="0" stopColor="#22a06b" /><stop offset="0.5" stopColor="#d1d5db" />
+        <stop offset="1" stopColor="#e8900c" /></linearGradient></defs>
+      <rect x={padL} y={axisY - 3} width={w - padL - padR} height={6} rx={3} fill="url(#regGrad)" opacity={0.7} />
+      <text x={padL} y={axisY + 24} className="axis-t">0 · like a clock</text>
+      <text x={X(1)} y={axisY + 24} textAnchor="middle" className="axis-t">1 · random, like rain</text>
+      <text x={w - padR} y={axisY + 24} textAnchor="end" className="axis-t">2+ · in bursts</text>
+      {placed.map(p => <g key={p.key}>
+        <line x1={p.x} x2={p.x} y1={p.y + 3} y2={axisY - 7} stroke={DS_COL[p.key] ?? '#6b7280'} strokeWidth={1} opacity={0.5} />
+        <circle cx={p.x} cy={axisY} r={7} fill={DS_COL[p.key] ?? '#6b7280'} stroke="#fff" strokeWidth={2} />
+      </g>)}
+      {/* the labels last, with a white halo, so no stem crosses a name */}
+      {placed.map(p => <text key={p.key} x={p.cx} y={p.y} textAnchor="middle" className="reg-lab" fill={DS_COL[p.key] ?? '#374151'}>
+        {p.name} {p.lv.toFixed(2)}</text>)}
+    </svg>}</div>
+  </div>
+}
 
 export function StatsPage() {
   const { m, thread, set } = useDemo()
@@ -26,6 +72,7 @@ export function StatsPage() {
       </div>
       {st.error && <div className="card error-line">{st.error.message}</div>}
       {!S && !st.error && <div className="skeleton" style={{ height: 500 }} />}
+      {S && <RegularityScale S={S} />}
       {S && <div className="stats-grid" data-testid="stats-grid" style={{ '--n': m.datasets.length } as CSSProperties}>
         {m.datasets.map(ds => {
           const d = S[ds.key]

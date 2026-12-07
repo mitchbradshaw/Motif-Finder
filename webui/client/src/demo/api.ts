@@ -132,6 +132,11 @@ export const api = {
     return p
   },
   auto: (sid: number) => cached<{ slice: number; n: number; events: AutoEv[] }>(`/api/demo/auto/${sid}`),
+  /** Machine vs human on one electrode: the researcher's accepted drops, how many Auto-detect found (one to one), how
+   *  many of Auto-detect's drops on judged stretches the researcher accepted, and where one Auto-detect drop spans
+   *  several accepted ones (merged accepted drops, in merging Auto-detect drops). */
+  agreement: (sid: number) => cached<{ slice: number; accepted: number; found: number; auto: number; auto_judged: number;
+    auto_accepted: number; merged: number; merging: number }>(`/api/demo/agreement/${sid}`),
   chain: (combo: string, sid: number) => cached<Chain>(`/api/demo/chain/${combo}/${sid}`),
   discovery: (combo: string) => cached<Summary>(`/api/demo/discovery/${combo}`),
   references: () => cached<Reference[]>('/api/demo/references'),

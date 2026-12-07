@@ -1,4 +1,4 @@
-/* Draw a shape (8 Dec): a pad a finger or a mouse draws on. The curve becomes a seed: the station searches every
+/* Draw a shape (7 Dec): a pad a finger or a mouse draws on. The curve becomes a seed: the station searches every
    channel of every mushroom for it, with the same chance level as a marked stretch. The distance is z-normalised, so
    only the shape counts, not how tall or where it was drawn. */
 import { useRef, useState, type PointerEvent as RPointerEvent } from 'react'
@@ -37,7 +37,7 @@ export function toValues(pts: [number, number][], w: number, h = H): number[] | 
 }
 
 /** Shapes to start from (functions of t in 0..1), each at the length that tells its story on these recordings
- *  (measured 8 Dec): a sharp drop with a slow recovery is everywhere (35 matches closer than chance, three species);
+ *  (measured 7 Dec): a sharp drop with a slow recovery is everywhere (35 matches closer than chance, three species);
  *  a wave answers only in split gill (65); a step is oyster's (87); a quick spike is lion's mane's and split gill's
  *  (47); a slow, even dip is almost nowhere (1): these mushrooms fall fast and recover slowly. */
 export const PRESETS: { key: string; label: string; seconds: number; f: (t: number) => number }[] = [

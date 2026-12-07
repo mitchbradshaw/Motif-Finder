@@ -181,7 +181,7 @@ SKETCH_SECONDS = (15.0, MAX_SEED_S)
 
 
 def sketch_search(store, values, seconds: float) -> dict:
-    """Draw a shape (8 Dec): a curve drawn on the pad, given a length in time, searched like a marked stretch. The
+    """Draw a shape (7 Dec): a curve drawn on the pad, given a length in time, searched like a marked stretch. The
     distance is z-normalised, so only the shape counts, not how tall it was drawn."""
     v = np.asarray(values, dtype=np.float64)
     if not SKETCH_POINTS[0] <= len(v) <= SKETCH_POINTS[1]:

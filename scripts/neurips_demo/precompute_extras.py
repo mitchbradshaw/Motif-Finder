@@ -278,7 +278,7 @@ def _train(run, sid, fs, dataset, i):
     tops = np.asarray([e["top"] for e in run], dtype=float) / fs
     iv = np.diff(tops)
     cv = float(iv.std() / iv.mean()) if len(iv) > 1 and iv.mean() > 0 else None
-    # its rhythm (8 Dec, rhythm.py): two kinds of drop or one, and what follows what against a shuffled order; plus the
+    # its rhythm (7 Dec, rhythm.py): two kinds of drop or one, and what follows what against a shuffled order; plus the
     # drop nearest each kind's typical width, for the page to draw
     rh = R.rhythm([e["width_s"] if e["width_s"] is not None else float("nan") for e in run], tops,
                   [e["depth_mv"] if e["depth_mv"] is not None else float("nan") for e in run])

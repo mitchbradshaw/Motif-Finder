@@ -33,6 +33,8 @@ export type Thread = {
   /** The drawing searched last (seed 'sketch'), so Back and a reload show its results again. */
   sketch?: { values: number[]; seconds: number } | null
   autoOn: boolean          // Auto-detect drawn in Explore
+  libOn?: boolean          // the researcher's accepted drops drawn in Explore (green), beside Auto-detect's (purple)
+  openTrain?: string | null  // the Library opens this train ('rhythm': the first whose kinds take turns), then clears it
   source: string           // Spike statistics' source
 }
 
