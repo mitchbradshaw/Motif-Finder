@@ -165,3 +165,91 @@ other lab's public data, and gains the clearest drops in the collection: sharp f
   - "More like these" on a family whose own seed is not on the shelf showed an empty Seed page. It now shows that
     seed's answer, "0 matches closer than chance" when that is the answer.
   - The histogram labels no longer clip at a column's edge or print the same number twice.
+
+## 2026-12-07: five new things a visitor can do (researcher AFK)
+
+The brief: "add some additional functionality and features determined and prioritised by the level of insight a user
+would gain from the functionality and the level of notoriety it gives the site - i.e. the amount of something
+interesting that mycowave offers that any similar sites or functionalities do not. i am afk, make the best judgements".
+
+**In plain words.** A visitor could already look at the recordings and at what the researcher found. The features
+below let them ask their own questions, and hear and see the answers in seconds. The ranking is a judgement, not a
+survey of other sites. Fungal recordings usually reach the public as a figure in a paper or a sound file, which you
+can look at but not question. So each feature was scored on two things: how much a stranger learns about fungal
+electrical activity in under a minute, and how far it goes past a figure or a sound file. The best ones do both.
+
+Built, in priority order:
+
+1. **Draw a shape, find it in a mushroom** (Seed search, and a welcome-screen shortcut). Draw any curve with a finger
+   or a mouse and pick how long it lasts (30 s to 5 min). MycoWave searches all 16 electrodes for it, live, in about
+   0.6 s. The answer says where the shape lives:
+   - A wave of 30 s: "Only split gill makes this shape" (65 matches, all split gill).
+   - A sharp drop of 2 min: in three species (35).
+   - A slow, even dip: 1 match. That teaches the main fact about these spikes: a fungal drop is a fast fall and a slow
+     recovery, not an even dip.
+
+   Five preset shapes start a visitor off; each length was set from a measured answer, so every preset says
+   something. *How:* the drawing is resampled to each recording's rate and searched exactly like a marked stretch: the
+   same z-normalised distance (shape, not size), the same noise null and the same cut. A drawing is judged by the
+   same rule as real recording. A flat line, a stroke across less than a quarter of the pad, or a length outside
+   15-300 s is refused in a plain sentence.
+2. **Hear it** (Explore). Listen replays the view as sound: the 4 hours on screen take 16 s (any view takes 6-24 s).
+   A soft tone follows the voltage, every Auto-detect drop is a beat, and a red playhead runs along the trace. Lion's
+   mane CH14 sounds like a heartbeat. Inside a train, "Listen: thin ticks, wide tocks" plays its two kinds of drop at
+   two pitches. *How:* Web Audio in the browser, no sound files. The audio starts inside the tap, which iPad Safari
+   requires for sound; the welcome shortcut primes it on the tap that leaves the page.
+3. **The heartbeat's two kinds of beat** (Library › Trains › look inside, and a welcome shortcut).
+   - **What it shows.** A train of ten or more drops opens to its drops in order. When they clearly come in two
+     kinds, it shows which kind follows which, against a shuffled order.
+   - **Lion's mane CH14.** On this day the 82 thin drops (about 7 s, 9.6 mV) and the 65 wide ones (about 21 s, 14 mV)
+     take turns. The kind changes 94 times where a shuffled order changes about 73 (p < 0.001). A wide drop follows a
+     wide one 0.64 times as often as chance, and thin→wide happens 1.30 times as often. That is the 23 Nov finding on
+     the whole 90-hour train (0.68 and 1.26 times; `docs/library_analysis/20261123_plots/README.md`), seen again in
+     this one day.
+   - **The other trains.** Oyster's has two kinds and no pattern (p = 0.042, short of the 0.01 bar). The rest have
+     one kind or too few drops, and say so.
+   - *How:* `scripts/neurips_demo/rhythm.py`. It finds two kinds by 2-means on log width, and only when they are
+     clearly apart: at least 2× in width and Ashman's D ≥ 2. Pairs are compared with the shuffled-order expectation.
+     Kind changes are tested against 4,000 shuffles with a fixed seed, so a rebuild gives the same numbers.
+4. **Machine and researcher side by side** (Explore). "Show accepted drops" puts the drops the researcher accepted
+   (green, along the bottom of the trace) under Auto-detect's (purple, along the top). A pair, one above the other,
+   is a drop both found, and a sentence gives the agreement:
+   - **Lion's mane CH14:** Auto-detect found 141 of the 151 drops the researcher accepted (93%). Of its drops the
+     researcher also judged, 98% were accepted.
+   - **Oyster CH6:** it found only 11 of the 31 (35%). The 20 it missed fall slowly: a median of 13 minutes, against
+     5½ for the ones it found. Its own drops are good, though: all 12 the researcher judged were accepted. The page
+     shows the miss rather than hiding it.
+   - **Split gill CH4:** one 17-minute Auto-detect drop spans 7 of the 13 accepted drops. The page says it found 1 of
+     them, and adds: "Where the researcher saw seven drops, Auto-detect saw one."
+   - *How:* drops are paired one to one: an Auto-detect drop that overlaps an accepted drop is credited with at most
+     one, however many it spans (the largest such pairing). The drops it runs together are counted apart, for the
+     sentence above. The second figure uses the Judge page's rule: the overlap covers half the shorter span.
+5. **How regular is each mushroom's beat** (Spike statistics, first card). Every recording on one line by LV:
+   0 is like a clock, 1 is random like rain, 2 and over comes in bursts.
+   - On the researcher's drops: oyster 0.26, near clockwork; lion's mane 0.78; split gill 0.98; chocolate oyster
+     1.21.
+   - **Caveat:** on Auto-detect's drops the order changes (split gill 0.63, chocolate oyster 0.70, lion's mane 0.88,
+     oyster 0.97). The two are largely different drops: on oyster, 68 of Auto-detect's 162 are on CH7, where the
+     researcher accepted 2. The scale follows the source switch above it, so the difference is shown, not hidden.
+
+The welcome screen gains three one-tap shortcuts ("Hear a mushroom's heartbeat", "Draw a shape, find it in a
+mushroom", "The heartbeat's two kinds of beat"). The tour gains two steps and now has 18:
+- **"Hear it"** comes after "Find them all".
+- **"Your turn"** comes last, on the drawing pad.
+
+**Not built: a shape atlas**, every drop in the four recordings laid out by shape on one map. It would be the most
+striking picture, but it needs a new precomputed embedding and a new page. The time went into checking the five
+above instead.
+
+**Fixes found while checking them:**
+- **The researcher's drops were invisible on CH14** at the 4-hour view, because each is narrower than a pixel there.
+  They now have their own row of markers along the bottom.
+- **A quick stroke on the pad was lost** (the pointer handlers read stale state). Two-point swipes were refused, and
+  now count.
+- **The pad moved while the seed shelf loaded**, mid-stroke, so a drawn drop was read as a rise. The shelf is now laid
+  out before it loads, and the pad sits above it.
+- **In the train's gap plot**, the median label was clipped, and drops of no kind are now grey.
+- **"Found" counted one long Auto-detect drop once per accepted drop it spanned.** On split gill CH4 the page said
+  "found 7 of 13" while Auto-detect has 2 drops there. It now pairs drops one to one (above).
+- **The agreement read "Of the 1 Auto-detect drops… 100%"** and "1 accepted… found 0 of them". Counts of one now
+  read as a sentence: "The one Auto-detect drop the researcher also judged was accepted".

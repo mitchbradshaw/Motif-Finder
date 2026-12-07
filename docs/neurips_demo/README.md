@@ -58,18 +58,28 @@ When memory runs short, Windows moves part of the search helper to disk, and a l
 The eight stops, in the rail on the left:
 
 1. **Explore** one electrode's 24 hours. Auto-detect draws every drop it finds (the 24 Nov drop pool, v4). Drag to
-   mark a stretch.
+   mark a stretch. **Listen** replays the view as sound, every drop a beat (4 hours in 16 s). **Show accepted drops**
+   puts the researcher's accepted drops (along the bottom) under Auto-detect's (along the top), with how well they
+   agree on that electrode.
 2. **Analyse** the stretch: the thesis drop detector, step by step (raw → cleaned → events → their shapes).
 3. **Build** your own detector: three slots with notched knobs, 108 settings in all, each one pre-computed.
 4. **Discovery:** your detector on all 16 electrodes, against chance (10 noise copies of each), pooled and per
    recording, beside three detectors you prepared.
 5. **Judge five** of the detections. Each counts as yes, no or not sure, and is compared with your verdicts where you
    judged the same stretch.
-6. **Library:** your accepted drops in these recordings, in shape families, and the trains they form.
+6. **Library:** your accepted drops in these recordings, in shape families, and the trains they form. A train of ten
+   or more opens ("look inside") to its rhythm. CH14's thin and wide drops take turns, and its Listen button plays
+   them as ticks and tocks.
 7. **Seed search:** a shelf of seeds searched in advance, plus any stretch a visitor marks, searched live. A stretch
    over 5 minutes is searched by its deepest drop (or its middle 5 minutes), and one under 30 s is widened to 30 s.
-8. **Spike statistics:** the four recordings side by side. Rate, gaps (CV, LV), depth against width, every event at
-   its own size, the steepest-slope rose.
+   **Draw a shape** (the first card) searches any curve a visitor draws, live, and says which mushrooms make it.
+8. **Spike statistics:** the four recordings side by side. It opens with how regular each one's beat is, from
+   clockwork to bursts. Then rate, gaps (CV, LV), depth against width, every event at its own size, the
+   steepest-slope rose.
+
+The welcome screen has three shortcuts for a visitor in a hurry: hear a mushroom's heartbeat, draw a shape, and the
+heartbeat's two kinds of beat. Why these five were added, and what they found, is in
+[DECISIONS.md](DECISIONS.md) (7 Dec).
 
 ## Rebuilding the data (only if the choices change)
 
@@ -120,6 +130,24 @@ It does not need the real `DATA/`: everything the demo reads is in `DATA/neurips
 - **Live seed search** searches 16 electrodes now. It takes 0.5-0.6 s alone, about 0.9 s with three at once and about
   1.4 s with six at once (server side). The six-visitor walk sends all six live searches in the same second, with six
   browsers drawing on this laptop as well; there a live search took up to 5.5 s.
+
+## How the new features were checked (2026-12-07)
+
+- **Unit tests:** the demo's 23 (drawing search, agreement, among the rest), the 5 rhythm tests
+  (`tests/test_neurips_demo_rhythm.py`) and `tests/test_import_boundaries.py` pass. The client type-checks and builds.
+- **The probe** (`probe.py` without the crash section): 27 checks pass, none found anything. The slowest load is the
+  first screen on an old tablet over busy Wi-Fi, at 2.3 s; everything else is under 1.5 s.
+- **Six visitors at once** (`walk.py --visitors 6 --stress`). The walk now also shows the researcher's drops, presses
+  Listen, opens a train's rhythm and searches a shape drawn by hand. Each visitor ran 38 steps with a median of
+  0.07-0.09 s and no console error, failed request or red card. A drawn shape searched while all six search answers
+  in under 1.9 s.
+- **The tour** ran all 18 steps at desktop and tablet size.
+- **Each new screen was looked at** in screenshots at tablet size, and its sentences read back:
+  - **Hear it** plays 4 h in 16 s, with the playhead moving.
+  - **The agreement** on CH14 (93%), oyster CH6 (35%) and split gill CH4 (one long drop, seven accepted).
+  - **A preset wave** gives "Only split gill makes this shape".
+  - **The CH14 train** reads as two kinds that take turns.
+  - **The regularity scale** follows both sources.
 
 ## Before the booth: the edge-case probe (since 2026-12-07)
 
