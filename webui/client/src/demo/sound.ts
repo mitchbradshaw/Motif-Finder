@@ -3,7 +3,9 @@
    sound like a heartbeat; bursty ones stumble. Plain Web Audio: nothing to load, works offline, and the context is
    made inside the click (browsers only allow sound that a tap started). */
 
-export type SoundEvent = { at: number; depth: number }   // at: 0..1 through the stretch; depth: 0..1
+/** at: 0..1 through the stretch; depth: 0..1; pitch: the tock's starting frequency (Hz), e.g. high for a thin drop
+ *  and low for a wide one, so a train's alternation can be heard */
+export type SoundEvent = { at: number; depth: number; pitch?: number }
 
 type Ctx = typeof AudioContext
 
@@ -52,8 +54,9 @@ export function play(ctx: AudioContext, curve: number[], events: SoundEvent[], s
     const t = t0 + e.at * seconds
     const o = ctx.createOscillator()
     o.type = 'sine'
-    o.frequency.setValueAtTime(900, t)
-    o.frequency.exponentialRampToValueAtTime(180, t + 0.12)
+    const f0 = e.pitch ?? 900
+    o.frequency.setValueAtTime(f0, t)
+    o.frequency.exponentialRampToValueAtTime(f0 / 5, t + 0.12)
     const g = ctx.createGain()
     const peak = 0.08 + 0.32 * Math.max(0, Math.min(1, e.depth))
     g.gain.setValueAtTime(0.0001, t)

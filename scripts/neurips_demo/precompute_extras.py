@@ -31,6 +31,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import demo_config as C  # noqa: E402
+import rhythm as R  # noqa: E402
 
 REAL = Path(C.REAL_ROOT)
 DEMO = ROOT / C.DEMO_DATA
@@ -277,9 +278,18 @@ def _train(run, sid, fs, dataset, i):
     tops = np.asarray([e["top"] for e in run], dtype=float) / fs
     iv = np.diff(tops)
     cv = float(iv.std() / iv.mean()) if len(iv) > 1 and iv.mean() > 0 else None
+    # its rhythm (8 Dec, rhythm.py): two kinds of drop or one, and what follows what against a shuffled order; plus the
+    # drop nearest each kind's typical width, for the page to draw
+    rh = R.rhythm([e["width_s"] if e["width_s"] is not None else float("nan") for e in run], tops,
+                  [e["depth_mv"] if e["depth_mv"] is not None else float("nan") for e in run])
+    if rh["two_kinds"]:
+        rh["kind_examples"] = []
+        for k in (0, 1):
+            mem = [e for e, kk in zip(run, rh["kinds"]) if kk == k]
+            rh["kind_examples"].append(min(mem, key=lambda e: abs(math.log(e["width_s"] / rh["kind_width_s"][k])))["id"])
     return {"id": f"T{i + 1}", "dataset": dataset, "slice": sid, "n": len(run), "members": [e["id"] for e in run],
             "start": int(run[0]["top"]), "end": int(run[-1]["recovery"] or run[-1]["bottom"]),
-            "median_interval_s": _num(np.median(iv)) if len(iv) else None, "cv": _num(cv)}
+            "median_interval_s": _num(np.median(iv)) if len(iv) else None, "cv": _num(cv), "rhythm": rh}
 
 
 # ── surrogates for the live seed search ──────────────────────────────────────────────────────────────────────────

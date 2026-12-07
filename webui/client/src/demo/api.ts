@@ -37,8 +37,14 @@ export type LibEv = { id: string; slice: number; dataset: string; top: number; b
   family?: string; snip: Snip; snip_a: number; t_h: number }
 export type Family = { id: string; dataset: string; name: string; n: number; medoid: string; shape: number[];
   median_depth_mv: number | null; median_width_s: number | null }
+/** A train's rhythm (scripts/neurips_demo/rhythm.py): two kinds of drop or one, what follows what against a shuffled
+ *  order (pattern alternate / runs / none), and every gap to the next drop. */
+export type Rhythm = { n: number; intervals_s: number[]; two_kinds: boolean; kinds: number[] | null; kind_names: string[] | null;
+  kind_width_s: number[] | null; kind_depth_mv: (number | null)[] | null; kind_n: number[] | null;
+  transitions: Record<string, { obs: number; exp: number; ratio: number | null }> | null; changes: number | null;
+  changes_expected: number | null; pattern: 'alternate' | 'runs' | 'none' | null; p: number | null; kind_examples?: string[] }
 export type Train = { id: string; dataset: string; slice: number; n: number; members: string[]; start: number; end: number;
-  median_interval_s: number | null; cv: number | null }
+  median_interval_s: number | null; cv: number | null; rhythm?: Rhythm }
 export type Library = { events: LibEv[]; families: Family[]; trains: Train[]; totals: { catalogue_spans?: number; recordings?: number } }
 export type Match = { slice: number; dataset: string; index: number; length: number; distance: number; snip?: Snip; pad?: number }
 /** A seed: from the shelf, a marked stretch ('live'), or a drawing ('sketch': no recording, its length in seconds). */

@@ -6,6 +6,7 @@ import { Icicles, ShapeLine, Spark, Strip } from '../charts'
 import { api, fmtDur, fmtH, fmtNum, go, numWord, useAsync, useDemo } from '../store'
 import type { Family, LibEv, Library } from '../api'
 import { tourSignal } from '../tour'
+import { TrainDetail } from './Train'
 
 export function memberRows(evs: LibEv[], fs: (sid: number) => number) {
   return evs.map(e => {
@@ -22,6 +23,7 @@ export function LibraryPage() {
   const lib = useAsync(() => api.library(), [])
   const seeds = useAsync(() => api.seedIndex(), [])
   const [open, setOpen] = useState<string | null>(null)
+  const [openTrain, setOpenTrain] = useState<string | null>(null)
   const L = lib.data
   const byId = useMemo(() => new Map((L?.events ?? []).map(e => [e.id, e])), [L])
   if (lib.error) return <div className="page-body"><div className="card error-line">{lib.error.message}</div></div>
@@ -68,11 +70,19 @@ export function LibraryPage() {
               {trains.map(t => {
                 const s = slice(t.slice)
                 const spans = t.members.map(id => byId.get(id)).filter((e): e is LibEv => !!e).map(e => [e.top, e.recovery ?? e.bottom] as [number, number])
-                return <div key={t.id} className="train-row">
-                  <span className="ch-lab">{s.label}</span>
-                  <span className="train-txt"><b>{t.n}</b> drops · every {fmtDur(t.median_interval_s ?? 0)} · {fmtH(t.start, s.fs)}–{fmtH(t.end, s.fs)}{t.cv != null ? ` · CV ${fmtNum(t.cv, 2)}` : ''}</span>
-                  <Strip n={s.n} spans={spans} tone="lib" />
-                  <button className="link" onClick={() => { const pad = Math.round(600 * s.fs); set({ slice: t.slice, view: [Math.max(0, t.start - pad), Math.min(s.n, t.end + pad)], span: null }); go('explore') }}>open</button>
+                const inside = openTrain === t.id
+                return <div key={t.id} className={`train-block${inside ? ' on' : ''}`}>
+                  <div className="train-row">
+                    <span className="ch-lab">{s.label}</span>
+                    <span className="train-txt"><b>{t.n}</b> drops · every {fmtDur(t.median_interval_s ?? 0)} · {fmtH(t.start, s.fs)}–{fmtH(t.end, s.fs)}{t.cv != null ? ` · CV ${fmtNum(t.cv, 2)}` : ''}
+                      {t.rhythm?.pattern === 'alternate' && <span className="badge small good rhythm-badge">two kinds that take turns</span>}</span>
+                    <Strip n={s.n} spans={spans} tone="lib" />
+                    <span className="train-acts">
+                      {t.n >= 10 && <button className="link" onClick={() => setOpenTrain(inside ? null : t.id)} data-testid={`train-inside-${t.id}`}>{inside ? 'close' : 'look inside'}</button>}
+                      <button className="link" onClick={() => { const pad = Math.round(600 * s.fs); set({ slice: t.slice, view: [Math.max(0, t.start - pad), Math.min(s.n, t.end + pad)], span: null }); go('explore') }}>open</button>
+                    </span>
+                  </div>
+                  {inside && <TrainDetail t={t} L={L} />}
                 </div>
               })}
             </div>}

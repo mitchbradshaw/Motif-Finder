@@ -147,7 +147,24 @@ table.cmp tr.mine td { font-weight: 600; background: var(--blue-100); }
 .thumb { border: 1px solid var(--border); border-radius: 8px; background: #fff; padding: 2px; }
 .sub-h { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
 .trains { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border); padding-top: 10px; }
-.train-row { display: grid; grid-template-columns: 56px 330px 1fr 50px; gap: 10px; align-items: center; font-size: 13px; }
+.train-row { display: grid; grid-template-columns: 56px 330px 1fr 120px; gap: 10px; align-items: center; font-size: 13px; }
+.train-acts { display: inline-flex; justify-content: flex-end; gap: 4px; }
+.rhythm-badge { margin-left: 8px; }
+/* inside a train (8 Dec) */
+.train-block.on { background: #faf8ff; border-radius: 12px; padding: 6px 8px 12px; margin: 0 -8px; }
+.train-detail { display: flex; flex-direction: column; gap: 10px; padding: 8px 4px 2px; }
+.train-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: 15px; }
+.listen-btn { border-color: var(--teal); color: var(--teal); font-weight: 600; }
+.listen-btn.on { background: #e6f6f4; }
+.kinds { display: grid; grid-template-columns: 210px 210px 1fr; gap: 14px; align-items: center; }
+.kind-card { background: #fff; border: 2px solid; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.kind-name { font-weight: 700; font-size: 14px; }
+.kind-verdict { font-size: 15px; color: var(--text-2); margin: 0; line-height: 1.45; }
+.seq, .gaps { width: 100%; }
+.follow-table td.follow.more { background: #f3eefe; }
+.follow-table td.follow.less { color: var(--muted); }
+.follow-table .ratio { font-family: var(--font-mono); font-size: 12px; }
+@media (max-width: 1180px) { .kinds { grid-template-columns: 1fr 1fr; } .kind-verdict { grid-column: 1 / -1; } }
 
 .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
 .seed-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: left; display: flex; flex-direction: column; gap: 4px; }
