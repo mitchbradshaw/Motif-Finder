@@ -190,6 +190,32 @@ def test_the_seed_index_names_each_family_seed_without_its_matches(store):
                   {"id": "S2", "name": "CH2 drop", "dataset": "b", "family": None, "n_kept": 7}]
 
 
+def test_a_drawn_shape_is_searched_on_every_channel(store):
+    """Draw a shape (8 Dec): any curve a visitor draws, given a length in time, is searched on every channel like a
+    marked stretch, with the same chance level; its own place is nowhere, so nothing is excluded."""
+    c = TestClient(_station(store, hub=None))
+    t = np.linspace(0, 1, 200)
+    wave = (np.sin(2 * np.pi * 2 * t) * 10).round(3).tolist()
+    r = c.post("/api/demo/seed/sketch", json={"values": wave, "seconds": 60})
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["id"] == "sketch" and out["dataset"] is None and out["seconds"] == 60
+    assert out["n_matches"] > 0 and {m["slice"] for m in out["matches"]} <= {1, 2, 3, 4}
+    assert 0 < len(out["exemplar"]["v"]) <= 200 and "kept_by_dataset" in out
+
+
+def test_a_drawing_that_cannot_be_searched_is_refused_in_words(store):
+    c = TestClient(_station(store, hub=None))
+    wave = (np.sin(np.linspace(0, 6.3, 200)) * 10).round(3).tolist()
+    for body in ({"values": [1.0] * 200, "seconds": 60},          # flat: nothing to look for
+                 {"values": wave[:10], "seconds": 60},             # a dot, not a shape
+                 {"values": wave * 3, "seconds": 60},              # more points than any drawing pad sends
+                 {"values": wave, "seconds": 5},                   # shorter than a seed can usefully be
+                 {"values": wave, "seconds": 900}):                # longer than 5 minutes
+        r = c.post("/api/demo/seed/sketch", json=body)
+        assert r.status_code == 400 and r.json()["detail"], body
+
+
 def test_live_seed_refuses_stretches_it_cannot_search(store):
     c = TestClient(_station(store, hub=None))
     assert c.post("/api/demo/seed/live", json={"slice": 1, "a": 10, "b": 12}).status_code == 400
