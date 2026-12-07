@@ -216,6 +216,29 @@ def test_a_drawing_that_cannot_be_searched_is_refused_in_words(store):
         assert r.status_code == 400 and r.json()["detail"], body
 
 
+def test_machine_and_researcher_agree_per_electrode(store):
+    """Machine vs human (8 Dec): on one electrode, how many of the researcher's accepted drops Auto-detect found, and of
+    Auto-detect's drops on stretches the researcher judged, how many the researcher accepted."""
+    st = store[0]
+    (st / "auto" / "1.json").write_text(json.dumps({"slice": 1, "n": 3, "events": [
+        {"s": 100, "e": 118, "depth_mv": 2.0},      # on the accepted drop e1, and on a stretch judged yes
+        {"s": 500, "e": 520, "depth_mv": 1.0},      # on a stretch judged no
+        {"s": 900, "e": 910, "depth_mv": 1.0}]}))   # on nothing judged
+    lib = json.loads((st / "library.json").read_text())
+    lib["events"] = [{"id": "e1", "slice": 1, "dataset": "a", "top": 102, "bottom": 110, "recovery": 116},
+                     {"id": "e2", "slice": 1, "dataset": "a", "top": 2000, "bottom": 2010, "recovery": None},
+                     {"id": "e3", "slice": 2, "dataset": "a", "top": 100, "bottom": 110, "recovery": 115}]
+    (st / "library.json").write_text(json.dumps(lib))
+    res = json.loads((st / "researcher_events.json").read_text())
+    res.append({"slice": 1, "dataset": "a", "start": 498, "end": 522, "verdict": "no"})
+    (st / "researcher_events.json").write_text(json.dumps(res))
+    c = TestClient(_station(store))
+    assert c.get("/api/demo/agreement/1").json() == {"slice": 1, "accepted": 2, "found": 1, "auto": 3,
+                                                      "auto_judged": 2, "auto_accepted": 1}
+    assert c.get("/api/demo/agreement/2").json()["accepted"] == 1
+    assert c.get("/api/demo/agreement/99").status_code == 404
+
+
 def test_live_seed_refuses_stretches_it_cannot_search(store):
     c = TestClient(_station(store, hub=None))
     assert c.post("/api/demo/seed/live", json={"slice": 1, "a": 10, "b": 12}).status_code == 400
