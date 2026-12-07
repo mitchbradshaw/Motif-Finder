@@ -165,7 +165,7 @@ async def walk_tour(page, timed, errs):
         else:
             # a waiting step: do what it points at
             spot = {"Find them all": '[data-testid="auto-btn"]', "Mark a stretch": None,
-                    "Take it apart": '[data-testid="analyse-btn"]', "Build your own": '[data-testid="knob-segment_s"] button >> nth=1',
+                    "Take it apart": '[data-testid="analyse-btn"]', "Build your own": '[data-testid="knob-slope_sigma"] button >> nth=2',
                     "Run it everywhere": '[data-testid="run-btn"]', "People decide": '[data-testid="judge-btn"]',
                     "Your verdict": None, "The Library": '[data-testid^="fam-"] >> nth=0',
                     "More like these": '[data-testid="family-seed"]'}.get(title, "SKIP")

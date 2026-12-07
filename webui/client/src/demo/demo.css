@@ -117,6 +117,8 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 .ds-head { display: flex; align-items: baseline; gap: 8px; }
 .ch-row { display: grid; grid-template-columns: 56px 96px 1fr; gap: 10px; align-items: center; font-size: 14px; }
 .ch-lab { font-family: var(--font-mono); font-size: 13px; color: var(--text-2); }
+.ch-row.ch-head { font-size: 12px; color: var(--muted); margin-bottom: -4px; }
+.ds-head .badge.small { margin-left: 8px; }
 table.cmp { border-collapse: collapse; width: 100%; font-size: 14px; }
 table.cmp th, table.cmp td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
 table.cmp th { color: var(--muted); font-weight: 500; font-size: 13px; }

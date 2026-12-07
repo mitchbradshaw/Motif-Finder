@@ -24,8 +24,10 @@ export const STEPS: TourStep[] = [
     text: 'First it removes the slow drift, so a spike stands out from the baseline…' },
   { route: 'analyse', target: 'step-find', title: 'Finding events',
     text: "…then it finds the events. This is the thesis drop detector: it spells the trace as letters and catches the steep falls." },
-  { route: 'build', target: 'detectors', title: 'Build your own', wait: 'knob',
-    text: 'Change a setting: try 5 s letters and watch more drops appear. Every combination answers at once, because all 108 were computed in advance.' },
+  // D1 (7 Dec): the 12σ gate, not 5 s letters. At the 8σ gate every letter length stays near chance on split gill and
+  // oyster (1.7-1.8×), which contradicted the next step's "a wide margin"; at 12σ the same detector beats chance ~6×
+  { route: 'build', target: 'knob-slope_sigma', title: 'Build your own', wait: 'knob',
+    text: 'Change a setting: try the 12σ steepness gate. A stricter gate keeps only the steepest falls, so fewer false alarms. Every combination answers at once: all 108 were computed in advance.' },
   { route: 'build', target: 'run-btn', title: 'Run it everywhere', wait: 'run',
     text: m => `Run your detector on all ${breadth(m).channels} electrodes, in ${numWord(breadth(m).species)} species.` },
   { route: 'discovery', target: 'chance', title: 'Better than chance?',
@@ -120,12 +122,14 @@ export function Tour({ route }: { route: string }) {
   const next = () => { if (step.skip) window.dispatchEvent(new CustomEvent('demo:tour-skip', { detail: step.skip })); advance() }
   const onPage = route === step.route
   const pad = 8
+  // the card stays on screen even while its target is still scrolling into view (it used to flash above the top)
+  const onScreen = (top: number) => Math.max(16, Math.min(top, window.innerHeight - 220))
   const popStyle: CSSProperties = rect && onPage
     ? (rect.right + 340 < window.innerWidth
-      ? { left: rect.right + 16, top: Math.max(70, Math.min(rect.top, window.innerHeight - 220)) }
+      ? { left: rect.right + 16, top: onScreen(Math.max(70, rect.top)) }
       : rect.bottom + 200 < window.innerHeight
-        ? { left: Math.max(16, Math.min(rect.left, window.innerWidth - 360)), top: rect.bottom + 14 }
-        : { left: Math.max(16, Math.min(rect.left, window.innerWidth - 360)), top: Math.max(70, rect.top - 190) })
+        ? { left: Math.max(16, Math.min(rect.left, window.innerWidth - 360)), top: onScreen(rect.bottom + 14) }
+        : { left: Math.max(16, Math.min(rect.left, window.innerWidth - 360)), top: onScreen(Math.max(70, rect.top - 190)) })
     : { right: 24, bottom: 24 }
   return (
     <>

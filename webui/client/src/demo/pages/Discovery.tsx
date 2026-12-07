@@ -21,6 +21,13 @@ export function ratioText(r: number | null, nullN?: number | null): string {
   return `${r >= 10 ? Math.round(r) : r.toFixed(1)}× chance`
 }
 
+/** One recording's verdict: how its events compare with what its noise copies found. */
+export function recordingBadge(n: number, nullN: number | null): [string, string] {
+  if (n === 0) return ['grey', 'nothing found']
+  const r = nullN !== null && nullN > 0 ? n / nullN : null
+  return [ratioTone(r, nullN), ratioText(r, nullN)]
+}
+
 export function DiscoveryPage() {
   const { m, thread, slice } = useDemo()
   const combo = thread.ran ?? thread.combo
@@ -43,22 +50,30 @@ export function DiscoveryPage() {
         <div className={`badge ${ratioTone(d.ratio, d.null)}`} data-testid="disc-ratio">{ratioText(d.ratio, d.null)}</div>
       </div>}
 
-      {d && m.datasets.map(ds => (
-        <div key={ds.key} className="card ds-block">
-          <div className="ds-head"><b>{ds.name}</b> <i className="muted">{ds.latin}</i>
-            <span className="grow" /><span className="muted small">{plural(d.by_dataset[ds.key]?.n ?? 0, 'event')} · chance {fmtNum(d.by_dataset[ds.key]?.null ?? null, 0)}</span></div>
-          {d.per_slice.filter(p => slice(p.slice).dataset === ds.key).map(p => {
-            const s = slice(p.slice)
-            return (
-              <div key={p.slice} className="ch-row">
-                <span className="ch-lab">{s.label}</span>
-                <span className="ch-n"><b>{p.n}</b> <span className="muted">/ {fmtNum(p.null_mean, 0)}</span></span>
-                <Strip n={s.n} spans={p.spans} />
-              </div>
-            )
-          })}
-        </div>
-      ))}
+      {/* D2 (7 Dec): one pooled ratio hid where a detector works (the thesis default: lion's mane ~5x, chocolate
+          oyster ~60x, oyster ~1x, split gill 0.7x), so each recording gets its own, and the rows say what they count */}
+      {d && m.datasets.map(ds => {
+        const bd = d.by_dataset[ds.key]
+        const [tone, text] = recordingBadge(bd?.n ?? 0, bd?.null ?? null)
+        return (
+          <div key={ds.key} className="card ds-block">
+            <div className="ds-head"><b>{ds.name}</b> <i className="muted">{ds.latin}</i>
+              <span className="grow" /><span className="muted small">{plural(bd?.n ?? 0, 'event')} · {fmtNum(bd?.null ?? null, 0)} on noise copies</span>
+              <span className={`badge small ${tone}`} data-testid={`ds-ratio-${ds.key}`}>{text}</span></div>
+            <div className="ch-row ch-head"><span /><span>found / on noise</span><span>when, over the 24 h</span></div>
+            {d.per_slice.filter(p => slice(p.slice).dataset === ds.key).map(p => {
+              const s = slice(p.slice)
+              return (
+                <div key={p.slice} className="ch-row">
+                  <span className="ch-lab">{s.label}</span>
+                  <span className="ch-n"><b>{p.n}</b> <span className="muted">/ {fmtNum(p.null_mean, 0)}</span></span>
+                  <Strip n={s.n} spans={p.spans} />
+                </div>
+              )
+            })}
+          </div>
+        )
+      })}
 
       <div className="card">
         <h3>Against the researcher's detectors</h3>

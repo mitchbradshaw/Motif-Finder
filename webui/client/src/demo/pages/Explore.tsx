@@ -7,6 +7,37 @@ import { onTourSkip, tourSignal } from '../tour'
 
 const ZOOMS: [string, number][] = [['24 h', 24 * 3600], ['6 h', 6 * 3600], ['2 h', 2 * 3600], ['30 min', 1800], ['5 min', 300]]
 
+const SEED_MIN_S = 30, SEED_MAX_S = 300
+export type SeedHow = 'as marked' | 'deepest drop' | 'middle' | 'widened'
+
+/** What "Find more like this" searches for a marked stretch [p, q] (D4, 7 Dec). A stretch over 5 minutes, which most
+ *  drags at the 4 h view are, is searched by its deepest Auto-detect drop, as if that drop were tapped, else by its
+ *  middle 5 minutes. A seed under 30 s grows to 30 s around its middle: shorter ones almost never beat chance. */
+export function seedWindow(n: number, fs: number, p: number, q: number,
+  drops: { s: number; e: number; depth_mv: number | null }[]): { a: number; b: number; how: SeedHow } {
+  let a = p, b = q
+  let how: SeedHow = 'as marked'
+  const around = (c: number, sec: number) => { const h = Math.round(sec * fs / 2); a = Math.round(c) - h; b = Math.round(c) + h }
+  if ((q - p) / fs > SEED_MAX_S) {
+    let deep: { s: number; e: number; depth_mv: number | null } | null = null
+    for (const d of drops) if (d.e > p && d.s < q && (!deep || Math.abs(d.depth_mv ?? 0) > Math.abs(deep.depth_mv ?? 0))) deep = d
+    if (deep) { const pad = Math.round((deep.e - deep.s) * 0.4); a = Math.max(p, deep.s - pad); b = Math.min(q, deep.e + pad); how = 'deepest drop' }
+    else { around((p + q) / 2, SEED_MAX_S); how = 'middle' }
+    if ((b - a) / fs > SEED_MAX_S) around((a + b) / 2, SEED_MAX_S)
+  }
+  if ((b - a) / fs < SEED_MIN_S) { around((a + b) / 2, SEED_MIN_S); if (how === 'as marked') how = 'widened' }
+  if (a < 0) { b -= a; a = 0 }                  // inside the recording, same length
+  if (b > n) { a = Math.max(0, a - (b - n)); b = n }
+  return { a, b, how }
+}
+
+const SEED_HINT: Record<SeedHow, string> = {
+  'as marked': '',
+  'deepest drop': 'Your stretch is long: the search uses its deepest drop.',
+  middle: 'Your stretch is long: the search uses its middle 5 minutes.',
+  widened: 'The search uses 30 s around your stretch: shorter shapes are too common to stand out.',
+}
+
 export function ExplorePage() {
   const { m, thread, set, slice } = useDemo()
   const s = slice(thread.slice)
@@ -36,6 +67,7 @@ export function ExplorePage() {
   }
   const span = thread.span
   const spanS = span ? (span[1] - span[0]) / s.fs : 0
+  const seedWin = span ? seedWindow(s.n, s.fs, span[0], span[1], auto.data?.events ?? []) : null
   useEffect(() => { if (span) tourSignal('span') }, [span])
   // the tour's "Mark a stretch" skipped: mark one around the first drop in view (or the middle of the view)
   useEffect(() => onTourSkip('span', () => {
@@ -98,10 +130,9 @@ export function ExplorePage() {
               <div className="stat-line" data-testid="span-label">{spanS < 120
                 ? <>{fmtHms(span[0], s.fs)} – {fmtHms(span[1], s.fs)}</> : <>{fmtH(span[0], s.fs)} – {fmtH(span[1], s.fs)}</>} · {fmtDur(spanS)}</div>
               <button className="btn primary" data-tour="analyse-btn" data-testid="analyse-btn" onClick={() => { tourSignal('analyse'); go('analyse') }}>Analyse this stretch</button>
-              <button className="btn" data-testid="seed-btn" disabled={spanS > 300 || spanS * s.fs < 8}
-                title={spanS > 300 ? 'mark at most 5 minutes to search for it' : ''}
-                onClick={() => { set({ seed: 'live', seedAt: [s.id, span[0], span[1]] }); go('seed') }}>Find more like this</button>
-              {spanS > 300 && <p className="hint">Mark 5 minutes or less to search for more like it.</p>}
+              <button className="btn" data-testid="seed-btn" disabled={!seedWin}
+                onClick={() => { if (!seedWin) return; set({ seed: 'live', seedAt: [s.id, seedWin.a, seedWin.b] }); go('seed') }}>Find more like this</button>
+              {seedWin && SEED_HINT[seedWin.how] && <p className="hint" data-testid="seed-hint">{SEED_HINT[seedWin.how]}</p>}
               <button className="link" onClick={() => set({ span: null })}>clear</button>
             </> : <p className="hint">Nothing marked yet.</p>}
           </div>

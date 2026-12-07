@@ -96,6 +96,10 @@ export function App() {
   usePrefetch()
   const [confirm, setConfirm] = useState(false)
   const page = route.page
+  const mainRef = useRef<HTMLElement | null>(null)
+  // every stop opens at its top: the pages share one scrolling box, and "Run it on all 16 channels" at the foot of
+  // Build used to open Discovery scrolled past its headline result (7 Dec)
+  useEffect(() => { mainRef.current?.scrollTo(0, 0) }, [page])
   const stop = STOPS.find(s => s.key === page)
   const idx = STOPS.findIndex(s => s.key === page)
   const small = Math.min(window.innerWidth, window.innerHeight) < 600
@@ -136,7 +140,7 @@ export function App() {
           <button className="foot-btn" title="Start over" onClick={() => setConfirm(true)} data-testid="start-over"><span className="foot-long">Start over</span><span className="foot-short">↺</span></button>
         </div>
       </nav>
-      <main className="main2">
+      <main className="main2" ref={mainRef}>
         {stop && <header className="head2"><div><h1>{stop.title}</h1><div className="sub">{typeof stop.sub === 'function' ? stop.sub(m) : stop.sub}</div></div>
           {idx < STOPS.length - 1 && <button className="btn ghost small" onClick={() => go(STOPS[idx + 1].key)} data-testid="next-stop">Next: {STOPS[idx + 1].label} →</button>}</header>}
         {small && <div className="phone-note">MycoWave is best on a laptop or tablet screen.</div>}

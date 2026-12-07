@@ -61,13 +61,13 @@ The eight stops, in the rail on the left:
    mark a stretch.
 2. **Analyse** the stretch: the thesis drop detector, step by step (raw → cleaned → events → their shapes).
 3. **Build** your own detector: three slots with notched knobs, 108 settings in all, each one pre-computed.
-4. **Discovery:** your detector on all 16 electrodes, against chance (10 noise copies of each), beside three
-   detectors you prepared.
+4. **Discovery:** your detector on all 16 electrodes, against chance (10 noise copies of each), pooled and per
+   recording, beside three detectors you prepared.
 5. **Judge five** of the detections. Each counts as yes, no or not sure, and is compared with your verdicts where you
    judged the same stretch.
 6. **Library:** your accepted drops in these recordings, in shape families, and the trains they form.
-7. **Seed search:** a shelf of seeds searched in advance, plus any stretch a visitor marks (five minutes or less),
-   searched live.
+7. **Seed search:** a shelf of seeds searched in advance, plus any stretch a visitor marks, searched live. A stretch
+   over 5 minutes is searched by its deepest drop (or its middle 5 minutes), and one under 30 s is widened to 30 s.
 8. **Spike statistics:** the four recordings side by side. Rate, gaps (CV, LV), depth against width, every event at
    its own size, the steepest-slope rose.
 

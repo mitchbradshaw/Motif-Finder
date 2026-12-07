@@ -10,9 +10,9 @@ devices. Think of it as a dress rehearsal with a stopwatch and a heckler.
 - **The 3-second rule now holds everywhere.** Every step of a full visit stays under 3 s on every profile measured. The
   slowest profile is an old tablet on crowded Wi-Fi; its worst step is the first page, at 2.3 s. Before the fixes, the
   Library took 4.4 s there and the first page 3.8 s.
-- **Five choices are yours.** They are about the story the demo tells, not about bugs (end of this report). The most
-  important: the tour's "better than chance" moment shows an amber **1.7-1.8×**, right after it promises "a wide
-  margin".
+- **Five choices about the demo's story** (end of this report). The most important: the tour's "better than chance"
+  moment showed an amber **1.7-1.8×**, right after it promised "a wide margin". **You chose D1-D4 the same day, and
+  they are done:** the tour now reaches a green 6.4×. D5 (the researcher's drops in Explore) is still open.
 
 Every check can be run again before the booth:
 
@@ -147,6 +147,26 @@ drops are not drawn ([screen](test_20261207/tablet_train_opened.png)). Statistic
 tablet held sideways, and becomes one column held upright.
 
 ## Your decisions (the story the demo tells)
+
+**Done the same day (7 Dec), after your yes to D1-D4.** Checked with the probe (27 of 27 checks, every load-time
+profile under 3 s), six visitors at once, the tour, and a tablet walk:
+
+- **D1:** the tour's knob step spotlights the steepness gate and suggests 12σ. Its Discovery step then shows **6.4×
+  chance**, in green.
+- **D2:** each recording in Discovery carries its own "× chance" badge. The rows read "found / on noise" and "when,
+  over the 24 h". For the thesis defaults: lion's mane 5.1×, oyster 1.1×, chocolate oyster 60×, split gill "no better
+  than chance".
+- **D3:** the Seed page shows the matching waveforms first, then the distance histogram, with a line on what the
+  colours mean.
+- **D4:** "Find more like this" works from any stretch, with a hint saying what is searched:
+  - A stretch over 5 minutes searches its deepest Auto-detect drop, or its middle 5 minutes if it has none. A
+    24-minute drag found 25 matches closer than chance.
+  - A stretch under 30 s is widened to 30 s. A 6-second drag found 26; before, it found none.
+- **Also fixed while checking D1:** every stop now opens at its top. "Run it on all 16 channels" at the foot of Build
+  used to open Discovery scrolled past its headline result. The tour's card no longer flashes above the screen while
+  the page scrolls.
+
+D5 is still open.
 
 **D1. The tour's "better than chance" moment.**
 

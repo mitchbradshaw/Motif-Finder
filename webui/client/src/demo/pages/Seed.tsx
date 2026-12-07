@@ -90,11 +90,8 @@ function SeedResult({ s }: { s: Seed }) {
         {m.datasets.map(d => <div key={d.key}><div className="num small-num">{s.kept_by_dataset[d.key] ?? 0}</div><div className="lab">in {d.name.toLowerCase()}</div></div>)}
         {s.elapsed_s != null && <div className="muted small">searched live in {s.elapsed_s.toFixed(2)} s</div>}
       </div>
-      {hist && <div className="card">
-        <h3>How close each match is</h3>
-        <Hist edges={hist.edges} cut={cut} testid="seed-hist" series={[
-          { counts: hist.noise, color: '#c7cbd1', label: 'on noise copies' }, { counts: hist.mine, color: '#0d9488', label: 'on the recordings' }]} xLabel="distance (smaller = closer)" />
-      </div>}
+      {/* D3 (7 Dec): the matches first. The waveforms are the answer people see at a glance; the histogram below
+          explains why some count (they are closer than anything on the noise copies) */}
       <div className="card">
         <h3>The closest matches</h3>
         <div className="gallery" data-testid="seed-gallery">
@@ -112,7 +109,13 @@ function SeedResult({ s }: { s: Seed }) {
             </button>
           })}
         </div>
+        <p className="hint">Coloured ones are closer than chance allows; grey ones are not. Tap one to see it in its recording.</p>
       </div>
+      {hist && <div className="card">
+        <h3>How close each match is</h3>
+        <Hist edges={hist.edges} cut={cut} testid="seed-hist" series={[
+          { counts: hist.noise, color: '#c7cbd1', label: 'on noise copies' }, { counts: hist.mine, color: '#0d9488', label: 'on the recordings' }]} xLabel="distance (smaller = closer)" />
+      </div>}
       <div className="cta-bar"><span className="grow" />
         <button className="btn primary big" data-testid="to-stats" onClick={() => go('stats')}>See the spike statistics</button></div>
     </div>
