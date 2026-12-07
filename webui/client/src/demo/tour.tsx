@@ -17,7 +17,7 @@ export const STEPS: TourStep[] = [
   { route: 'explore', target: 'auto', title: 'Find them all', wait: 'auto',
     text: 'Press Auto-detect: MycoWave finds every drop on its own, and shades each by how sure it is.' },
   { route: 'explore', target: 'trace', title: 'Mark a stretch', wait: 'span', skip: 'span',
-    text: 'Drag across the trace to mark a stretch, or click one of the purple drops.' },
+    text: 'Drag across the trace to mark a stretch, or tap one of the purple drops.' },
   { route: 'explore', target: 'analyse-btn', title: 'Take it apart', wait: 'analyse',
     text: 'Open the stretch in Analyse.' },
   { route: 'analyse', target: 'step-clean', title: 'A detector is a chain',

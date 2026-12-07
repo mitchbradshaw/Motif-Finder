@@ -106,7 +106,14 @@ def index(store) -> Index:
 
 
 def warm(store=None):
-    """Build the index before a visitor asks (a few seconds at start)."""
+    """Build the index before a visitor asks (a few seconds at start), and load the core's cut: its import was the
+    first visitor's 7 s wait (probe 2026-12-07)."""
+    from Working.discovery import seeded_search as SS
+
+    try:                                   # a dry run of the cut; whatever it says, the import is what mattered
+        SS.recommended_cut([0.1, 0.2, 0.3], {"distances": [0.2, 0.3, 0.4, 0.5], "draws": 1})
+    except Exception:
+        pass
     if store is not None:
         index(store)
 

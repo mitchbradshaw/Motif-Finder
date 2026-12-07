@@ -26,7 +26,10 @@ export type Thread = {
   span: [number, number] | null   // the marked stretch
   combo: string            // the visitor's detector (a builder setting)
   ran: string | null       // the detector last run in Discovery
-  seed: string | null      // the seed shown on the Seed page ('live' = the marked stretch)
+  seed: string | null      // the seed shown on the Seed page ('live' = the stretch searched live)
+  /** The stretch searched live, [slice, a, b]: kept apart from `span`, because opening a match marks the match in
+   *  Explore, and Back must show the same results again, not search the match (probe 2026-12-07). */
+  seedAt?: [number, number, number] | null
   autoOn: boolean          // Auto-detect drawn in Explore
   source: string           // Spike statistics' source
 }
@@ -52,7 +55,7 @@ export function defaultThread(m: Manifest): Thread {
   // the tour opens on the heart of lion's mane CH14's train: hours 6-10 of the slice
   const fs = lead.fs
   return { slice: lead.id, view: [Math.round(6 * 3600 * fs), Math.round(10 * 3600 * fs)], span: null,
-    combo: m.default_combo, ran: null, seed: null, autoOn: false, source: 'library' }
+    combo: m.default_combo, ran: null, seed: null, seedAt: null, autoOn: false, source: 'library' }
 }
 
 export function DemoProvider({ m, children }: { m: Manifest; children: ReactNode }) {
@@ -67,6 +70,7 @@ export function DemoProvider({ m, children }: { m: Manifest; children: ReactNode
   const set = useCallback((p: Partial<Thread>) => setThread(t => ({ ...t, ...p })), [])
   const reset = useCallback(() => {
     try { sessionStorage.removeItem(KEY); localStorage.removeItem('mw.tour') } catch { /* private mode */ }
+    window.dispatchEvent(new CustomEvent('demo:tour-step'))   // a tour in progress closes with the copy it was on
     setThread(defaultThread(m))
   }, [m])
   const bySlice = useMemo(() => new Map(m.slices.map(s => [s.id, s])), [m])
@@ -81,6 +85,12 @@ export function fmtH(samples: number, fs: number): string {
   const hh = Math.floor(h)
   const mm = Math.round((h - hh) * 60)
   return mm === 60 ? `${hh + 1}:00` : `${hh}:${String(mm).padStart(2, '0')}`
+}
+
+/** h:mm:ss, for a stretch too short for fmtH to tell its ends apart ("8:00 – 8:00 · 6 s"). */
+export function fmtHms(samples: number, fs: number): string {
+  const t = Math.round(samples / fs)
+  return `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
 }
 
 export function fmtDur(seconds: number): string {

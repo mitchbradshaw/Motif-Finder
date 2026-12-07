@@ -94,13 +94,19 @@ export function Trace({ sid, fs, a, b, height = 220, combo, boxes, span, onSpan,
             if (drag) {
               const [p, q] = [Math.min(...drag), Math.max(...drag)]
               setDrag(null)
-              if ((q - p) / (b - a) * w > 5) { onSpan?.(Math.max(0, p), q); return }
+              // only what is on screen can be marked: a drag past the edge stops at it (past the end of the day it
+              // used to mark samples the recording does not have, and the live search refused them)
+              const lo = Math.max(a, p), hi = Math.min(b, q)
+              if ((q - p) / (b - a) * w > 5 && hi > lo) { onSpan?.(lo, hi); return }
             }
             if (onBox && boxes) {
+              // the nearest drop within reach: 4 px for a mouse, a fingertip's 14 px for a touch (at the 4 h view the
+              // drops are 1-2 px wide and ~20 px apart, so a finger used to land between them)
               const s = toSample(e.clientX, svg)
-              const tol = (b - a) / w * 4
-              const i = boxes.findIndex(bx => s >= bx.s - tol && s <= bx.e + tol)
-              if (i >= 0) onBox(i)
+              const tol = (b - a) / w * (e.pointerType === 'touch' ? 14 : 4)
+              let best = -1, bestD = Infinity
+              boxes.forEach((bx, i) => { const d = s < bx.s ? bx.s - s : s > bx.e ? s - bx.e : 0; if (d <= tol && d < bestD) { best = i; bestD = d } })
+              if (best >= 0) onBox(best)
             }
           }}>
           {sel && sel[1] > sel[0] && <rect x={geo.X(sel[0])} y={padT} width={Math.max(2, geo.X(sel[1]) - geo.X(sel[0]))} height={plotH}

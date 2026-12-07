@@ -58,12 +58,22 @@ export class ApiError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status }
 }
 
+/** What a visitor reads when the booth laptop cannot be reached (the Wi-Fi dropped, or a station is restarting). */
+export const OFFLINE = "Can't reach the demo right now. Check the Wi-Fi, then try again."
+
 async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
-  const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined })
+  let r: Response
+  try {
+    r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined })
+  } catch {
+    throw new ApiError(0, OFFLINE)               // instead of the browser's "Failed to fetch"
+  }
   if (!r.ok) {
     let msg = `${r.status} ${r.statusText}`
     try { const j = await r.json(); if (j && j.detail) msg = String(j.detail) } catch { /* not json */ }
+    // 409: this copy was handed to someone else; the shell shows its "moved on" card now, not at the next check
+    if (r.status === 409) window.dispatchEvent(new CustomEvent('demo:lost'))
     throw new ApiError(r.status, msg)
   }
   return r.json() as Promise<T>
@@ -119,6 +129,8 @@ export const api = {
   references: () => cached<Reference[]>('/api/demo/references'),
   library: () => cached<Library>('/api/demo/library'),
   seeds: () => cached<{ seeds: Seed[]; k: number }>('/api/demo/seeds'),
+  /** The shelf without its matches: enough for the Library to offer a family's seed (seeds is ~0.9 MB). */
+  seedIndex: () => cached<{ id: string; name: string; dataset: string; family: string | null; n_kept: number }[]>('/api/demo/seed-index'),
   stats: (source: string) => cached<Stats>(`/api/demo/stats?source=${encodeURIComponent(source)}`),
   judge: (combo: string) => req<Judge>('GET', `/api/demo/judge/${combo}`),
   state: () => req<StationState>('GET', '/api/demo/state'),
@@ -126,7 +138,9 @@ export const api = {
   verdict: (combo: string, item: number, verdict: string) =>
     req<{ ok: boolean; verdicts: Record<string, string> }>('POST', `/api/demo/judge?token=${tok()}`, { combo, item, verdict }),
   liveSeed: (slice: number, a: number, b: number) => req<Seed>('POST', '/api/demo/seed/live', { slice, a, b }),
-  ping: () => req<{ mine: boolean; station: number; epoch: number; hub: string | null }>('POST', '/api/demo/ping', { token: claimToken() }),
+  /** `input`: the visitor did something (a click, a key, opening the page). The minute timer's check is not input:
+   *  it must not hold the station, or a tab left open would never let its copy go. */
+  ping: (input = true) => req<{ mine: boolean; station: number; epoch: number; hub: string | null }>('POST', '/api/demo/ping', { token: claimToken(), input }),
   startOver: () => req<{ ok: boolean; epoch: number }>('POST', '/api/demo/start-over', { token: claimToken() }),
 }
 

@@ -20,7 +20,7 @@ export function memberRows(evs: LibEv[], fs: (sid: number) => number) {
 export function LibraryPage() {
   const { m, set, slice } = useDemo()
   const lib = useAsync(() => api.library(), [])
-  const seeds = useAsync(() => api.seeds(), [])
+  const seeds = useAsync(() => api.seedIndex(), [])
   const [open, setOpen] = useState<string | null>(null)
   const L = lib.data
   const byId = useMemo(() => new Map((L?.events ?? []).map(e => [e.id, e])), [L])
@@ -29,15 +29,15 @@ export function LibraryPage() {
   const fam = open ? L.families.find(f => f.id === open) ?? null : null
 
   const searchFamily = (f: Family) => {
-    const shelf = seeds.data?.seeds.find(s => s.family === f.id)
+    const shelf = seeds.data?.find(s => s.family === f.id)
     if (shelf) { set({ seed: shelf.id }); go('seed'); return }
     const e = byId.get(f.medoid)
     if (!e) return
     const fall = Math.max(3, e.bottom - e.top)
     const a = Math.max(0, e.top - Math.max(2, Math.round(fall / 3)))
     const end = e.recovery && e.recovery > e.bottom ? e.recovery : e.bottom + 2 * fall
-    const b = Math.min(end, e.bottom + 4 * fall, a + Math.round(300 * slice(e.slice).fs))
-    set({ slice: e.slice, span: [a, Math.max(b, e.bottom + 2)], seed: 'live' })
+    const b = Math.max(Math.min(end, e.bottom + 4 * fall, a + Math.round(300 * slice(e.slice).fs)), e.bottom + 2)
+    set({ slice: e.slice, span: [a, b], seed: 'live', seedAt: [e.slice, a, b] })
     go('seed')
   }
 

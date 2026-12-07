@@ -17,17 +17,19 @@ export function SeedPage() {
   const [err, setErr] = useState<string | null>(null)
   const [searching, setSearching] = useState(false)
   useEffect(() => { api.seeds().then(r => setSeeds(r.seeds), e => setErr(String(e.message || e))) }, [])
-  const sl = slice(thread.slice)
-  // a marked stretch is a seed only when it can be searched: 8 samples to 5 minutes
-  const span = thread.span && thread.span[1] - thread.span[0] >= 8 && (thread.span[1] - thread.span[0]) / sl.fs <= 300 ? thread.span : null
-  const liveKey = span ? `${thread.slice}:${span[0]}:${span[1]}` : null
+  // the stretch searched live: the one the visitor asked about, else (an older thread) the marked one. It is a seed
+  // only when it can be searched: 8 samples to 5 minutes
+  const at: [number, number, number] | null = thread.seedAt ?? (thread.span ? [thread.slice, thread.span[0], thread.span[1]] : null)
+  const sl = slice(at ? at[0] : thread.slice)
+  const span: [number, number] | null = at && at[2] - at[1] >= 8 && (at[2] - at[1]) / sl.fs <= 300 ? [at[1], at[2]] : null
+  const liveKey = span ? `${sl.id}:${span[0]}:${span[1]}` : null
   useEffect(() => {
     if (thread.seed !== 'live' || !span || !liveKey) return
     if (live && `${live.slice}:${live.a}:${live.b}` === liveKey) return
     const hit = LIVE.get(liveKey)
     if (hit) { setLive(hit); return }
     setSearching(true); setErr(null)
-    api.liveSeed(thread.slice, span[0], span[1]).then(r => { LIVE.set(liveKey, r); setLive(r); setSearching(false) },
+    api.liveSeed(sl.id, span[0], span[1]).then(r => { LIVE.set(liveKey, r); setLive(r); setSearching(false) },
       e => { setErr(String(e.message || e)); setSearching(false) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thread.seed, liveKey])
@@ -43,9 +45,9 @@ export function SeedPage() {
   return (
     <div className="page-body seed">
       <div className="shelf" data-tour="shelf">
-        {span && <button className={`seed-card${thread.seed === 'live' ? ' on' : ''}`} onClick={() => set({ seed: 'live' })} data-testid="seed-live">
+        {span && <button className={`seed-card${thread.seed === 'live' ? ' on' : ''}`} onClick={() => set({ seed: 'live', seedAt: [sl.id, span[0], span[1]] })} data-testid="seed-live">
           <div className="seed-name">Your marked stretch</div>
-          <div className="muted small">{slice(thread.slice).label} · {fmtH(span[0], slice(thread.slice).fs)}</div>
+          <div className="muted small">{sl.label} · {fmtH(span[0], sl.fs)}</div>
           {live && <Spark snip={live.exemplar} width={130} height={40} color="#0d9488" />}
         </button>}
         {shelf?.map(s => {

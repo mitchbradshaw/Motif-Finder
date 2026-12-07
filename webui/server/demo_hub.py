@@ -114,16 +114,25 @@ def create_hub(*, stations: list[Station], admin_key: str, port: int, public_url
                 for st in stations:
                     if st.n == prefer[0] and st.alive and st.claim == prefer[1]:
                         return st, prefer[1], False
-            free = [st for st in stations if st.alive and not st.claim]
-            if not free:
-                free = [st for st in stations if st.alive and st.claim and st.idle_s > IDLE_RESET_S]
-            if not free:
-                return None, None, False
-            st = free[0]
-            token = secrets.token_urlsafe(12)
-            st.claim, st.claimed_at, st.idle_s = token, time.time(), 0.0
-        client.post(f"{st.base()}/api/demo/admin/claim", headers=hdr, json={"token": token}).raise_for_status()
-        return st, token, True
+        # a station can die between two polls: one that refuses the claim is marked down and the next one is tried,
+        # so the visitor gets a copy (or the busy page), never a server error
+        for _ in range(len(stations)):
+            with lock:
+                free = [st for st in stations if st.alive and not st.claim]
+                if not free:
+                    free = [st for st in stations if st.alive and st.claim and st.idle_s > IDLE_RESET_S]
+                if not free:
+                    return None, None, False
+                st = free[0]
+                token = secrets.token_urlsafe(12)
+                st.claim, st.claimed_at, st.idle_s = token, time.time(), 0.0
+            try:
+                client.post(f"{st.base()}/api/demo/admin/claim", headers=hdr, json={"token": token}).raise_for_status()
+                return st, token, True
+            except Exception:
+                with lock:
+                    st.alive, st.claim = False, None
+        return None, None, False
 
     @app.get("/", response_class=HTMLResponse)
     def front():
@@ -185,9 +194,13 @@ def create_hub(*, stations: list[Station], admin_key: str, port: int, public_url
         st = next((s for s in stations if s.n == n), None)
         if st is None:
             raise HTTPException(404, f"no station {n}")
-        client.post(f"{st.base()}/api/demo/admin/reset", headers=hdr).raise_for_status()
-        with lock:
-            st.claim = None
+        try:
+            client.post(f"{st.base()}/api/demo/admin/reset", headers=hdr).raise_for_status()
+            with lock:
+                st.claim = None
+        except Exception:                  # down: the launcher restarts it, and the table says "down" meanwhile
+            with lock:
+                st.alive = False
         return RedirectResponse(f"/admin?key={key}", status_code=303)
 
     return app
@@ -241,7 +254,7 @@ _STYLE = """
  padding:16px 34px;border-radius:12px;text-decoration:none;box-shadow:0 6px 18px rgba(34,160,107,.35)} .go:hover{background:var(--green-600)}
  .qr{text-align:center;color:var(--muted);font-size:14px} .qr img{width:190px;height:190px;border:1px solid var(--border);border-radius:12px;display:block;margin:0 auto 8px}
  .url{font-family:'Geist Mono',Consolas,monospace;font-size:15px;color:var(--text)} .small{color:var(--muted);font-size:14px;margin-top:22px}
- .wave{height:56px;margin:4px 0 18px} .wifi{font-size:15px;color:var(--text);margin-bottom:10px} table{border-collapse:collapse;width:100%;font-size:15px} td,th{border-bottom:1px solid var(--border);padding:8px;text-align:left}
+ .wave{display:block;width:100%;height:56px;margin:4px 0 18px} .wifi{font-size:15px;color:var(--text);margin-bottom:10px} table{border-collapse:collapse;width:100%;font-size:15px} td,th{border-bottom:1px solid var(--border);padding:8px;text-align:left}
 </style>"""
 
 _WAVE = ('<svg class="wave" viewBox="0 0 600 56" preserveAspectRatio="none"><path fill="none" stroke="#0a84ff" stroke-width="2.2" '
@@ -260,7 +273,7 @@ sorts them into families, and lets you search for more like any one you pick.</p
 please use a laptop or a tablet, or the screen on the table. <a href="/claim">Continue anyway</a></div>
 </div><script>
 async function free() {{ try {{ const r = await (await fetch('/api/hub/status')).json();
-  document.getElementById('free').textContent = r.free + ' of ' + r.stations + ' copies free.' }} catch (e) {{}} }}
+  document.getElementById('free').textContent = r.alive ? r.free + ' of ' + r.stations + ' copies free.' : 'Starting up…' }} catch (e) {{}} }}
 free(); setInterval(free, 5000);
 if (Math.min(screen.width, screen.height) < 600 && /Mobi|Android|iPhone/i.test(navigator.userAgent)) {{
   document.getElementById('phone').style.display = 'block'; document.getElementById('go').style.display = 'none' }}

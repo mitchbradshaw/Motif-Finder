@@ -2,7 +2,7 @@
    pool, v4, drops only); a drag marks a stretch to analyse or to search for. */
 import { useEffect, useMemo, useState } from 'react'
 import { Overview, Trace, type Box } from '../charts'
-import { api, fmtDur, fmtH, go, useAsync, useDemo } from '../store'
+import { api, fmtDur, fmtH, fmtHms, go, useAsync, useDemo } from '../store'
 import { onTourSkip, tourSignal } from '../tour'
 
 const ZOOMS: [string, number][] = [['24 h', 24 * 3600], ['6 h', 6 * 3600], ['2 h', 2 * 3600], ['30 min', 1800], ['5 min', 300]]
@@ -74,7 +74,7 @@ export function ExplorePage() {
           <Trace sid={s.id} fs={s.fs} a={a} b={b} height={330} boxes={boxes} span={span} testid="explore-trace" tour="trace"
             onSpan={(p, q) => set({ span: [p, q] })}
             onBox={i => { const x = boxes[i]; const pad = Math.round((x.e - x.s) * 0.4); set({ span: [Math.max(0, x.s - pad), Math.min(s.n, x.e + pad)] }) }} />
-          <p className="hint">Drag across the trace to mark a stretch{thread.autoOn ? ', or click a drop' : ''}.</p>
+          <p className="hint">Drag across the trace to mark a stretch{thread.autoOn ? ', or tap a drop' : ''}.</p>
         </div>
 
         <div className="side">
@@ -95,11 +95,12 @@ export function ExplorePage() {
           <div className="card">
             <h3>Your stretch</h3>
             {span ? <>
-              <div className="stat-line" data-testid="span-label">{fmtH(span[0], s.fs)} – {fmtH(span[1], s.fs)} · {fmtDur(spanS)}</div>
+              <div className="stat-line" data-testid="span-label">{spanS < 120
+                ? <>{fmtHms(span[0], s.fs)} – {fmtHms(span[1], s.fs)}</> : <>{fmtH(span[0], s.fs)} – {fmtH(span[1], s.fs)}</>} · {fmtDur(spanS)}</div>
               <button className="btn primary" data-tour="analyse-btn" data-testid="analyse-btn" onClick={() => { tourSignal('analyse'); go('analyse') }}>Analyse this stretch</button>
               <button className="btn" data-testid="seed-btn" disabled={spanS > 300 || spanS * s.fs < 8}
                 title={spanS > 300 ? 'mark at most 5 minutes to search for it' : ''}
-                onClick={() => { set({ seed: 'live' }); go('seed') }}>Find more like this</button>
+                onClick={() => { set({ seed: 'live', seedAt: [s.id, span[0], span[1]] }); go('seed') }}>Find more like this</button>
               {spanS > 300 && <p className="hint">Mark 5 minutes or less to search for more like it.</p>}
               <button className="link" onClick={() => set({ span: null })}>clear</button>
             </> : <p className="hint">Nothing marked yet.</p>}

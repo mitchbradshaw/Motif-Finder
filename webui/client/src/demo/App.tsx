@@ -3,7 +3,7 @@
    throws shows a red card (loud, never blank) and the rest of the demo stays usable. */
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, claimToken, hubClaimUrl, type Manifest } from './api'
-import { breadth, go, numWord, useDemo } from './store'
+import { breadth, defaultThread, go, numWord, useDemo } from './store'
 import { Tour, startTour, tourStep } from './tour'
 import { AnalysePage } from './pages/Analyse'
 import { DiscoveryPage } from './pages/Discovery'
@@ -42,9 +42,9 @@ function useStation() {
   const [lost, setLost] = useState<string | null>(null)
   const last = useRef(0)
   const hub = useRef<string | null>(null)
-  const check = useCallback(async () => {
+  const check = useCallback(async (input: boolean) => {
     try {
-      const r = await api.ping()
+      const r = await api.ping(input)
       hub.current = r.hub
       const seen = sessionStorage.getItem('mw.epoch')
       if (r.hub && !r.mine) { setLost(r.hub); return }
@@ -54,19 +54,46 @@ function useStation() {
   }, [reset])
   useEffect(() => {
     claimToken()
-    check()
-    const on = () => { const t = Date.now(); if (t - last.current > 15000) { last.current = t; check() } }
+    check(true)
+    const on = () => { const t = Date.now(); if (t - last.current > 15000) { last.current = t; check(true) } }
     window.addEventListener('pointerdown', on)
     window.addEventListener('keydown', on)
-    const id = window.setInterval(() => { if (document.visibilityState === 'visible') check() }, 60000)
-    return () => { window.removeEventListener('pointerdown', on); window.removeEventListener('keydown', on); window.clearInterval(id) }
+    // every minute: has the copy been handed on, or wiped from another tab? (not input: it must not hold the station)
+    const id = window.setInterval(() => { if (document.visibilityState === 'visible') check(false) }, 60000)
+    // a write refused with 409 (the copy is someone else's now): ask at once, so the card shows on this click
+    const lostNow = () => { last.current = Date.now(); check(true) }
+    window.addEventListener('demo:lost', lostNow)
+    return () => {
+      window.removeEventListener('pointerdown', on); window.removeEventListener('keydown', on)
+      window.removeEventListener('demo:lost', lostNow); window.clearInterval(id)
+    }
   }, [check])
   return { lost, hub }
 }
 
+/** After the first paint, fetch in the background the small answers the next stops ask for, one at a time. Only the
+ *  small ones: on a 2 Mbit/s link, prefetching the Library and the seeds (~0.4 MB gzipped) slowed the visitor's own
+ *  first steps more than it saved later (probe 2026-12-07); gzip already brings those under a second. */
+function usePrefetch() {
+  const { m } = useDemo()
+  useEffect(() => {
+    let alive = true
+    const t = window.setTimeout(async () => {
+      const jobs = [() => api.discovery(m.default_combo), () => api.references(), () => api.seedIndex(),
+        () => api.stats('library')]
+      for (const job of jobs) {
+        if (!alive) return
+        try { await job() } catch { /* a page asks again when it needs it */ }
+      }
+    }, 1500)
+    return () => { alive = false; window.clearTimeout(t) }
+  }, [m])
+}
+
 export function App() {
-  const { route, reset, m } = useDemo()
+  const { route, reset, m, set } = useDemo()
   const { lost, hub } = useStation()
+  usePrefetch()
   const [confirm, setConfirm] = useState(false)
   const page = route.page
   const stop = STOPS.find(s => s.key === page)
@@ -102,7 +129,10 @@ export function App() {
             <span className="stop-n">{i + 1}</span><span>{s.label}</span></button>)}
         </div>
         <div className="rail-foot2">
-          <button className="foot-btn" title="Guided tour" onClick={() => { if (tourStep() === null) startTour(); if (page === 'welcome') go('explore') }} data-testid="tour-help"><span className="foot-long">? Tour</span><span className="foot-short">?</span></button>
+          <button className="foot-btn" title="Guided tour" onClick={() => {
+            // the tour tells the story of lion's mane CH14: start it there, wherever the visitor was
+            if (tourStep() === null) { set(defaultThread(m)); startTour(); go('explore') } else if (page === 'welcome') go('explore')
+          }} data-testid="tour-help"><span className="foot-long">? Tour</span><span className="foot-short">?</span></button>
           <button className="foot-btn" title="Start over" onClick={() => setConfirm(true)} data-testid="start-over"><span className="foot-long">Start over</span><span className="foot-short">↺</span></button>
         </div>
       </nav>

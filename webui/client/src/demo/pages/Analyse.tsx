@@ -177,5 +177,5 @@ function AllChannels({ combo }: { combo: string }) {
   const d = useAsync(() => api.discovery(combo), [combo])
   if (!d.data) return null
   return <span className="all-ch" data-testid="build-all"><b>{d.data.n.toLocaleString()}</b> {d.data.n === 1 ? 'event' : 'events'} on {m.slices.length} channels
-    <span className={`badge small ${ratioTone(d.data.ratio)}`}>{ratioText(d.data.ratio)}</span></span>
+    <span className={`badge small ${ratioTone(d.data.ratio, d.data.null)}`}>{ratioText(d.data.ratio, d.data.null)}</span></span>
 }

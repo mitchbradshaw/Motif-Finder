@@ -27,6 +27,7 @@ import numpy as np
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
+from starlette.middleware.gzip import GZipMiddleware
 
 ROOT = Path(__file__).resolve().parents[2]
 STORE = ROOT / "DATA" / "neurips_demo" / "store"
@@ -247,6 +248,7 @@ def judge_items(store: Store, combo: str):
 
 class Claim(BaseModel):
     token: str | None = None
+    input: bool = True      # a click or a key; the client's minute check sends False (it must not hold the station)
 
 
 class RunBody(BaseModel):
@@ -277,7 +279,14 @@ def create_station(*, station: int, admin_key: str, hub: str | None, dist: Path 
     store = Store(store_dir)
     state = State(state_dir / (state_name or f"station-{station}.json"))
     app = FastAPI(title=f"MycoWave demo station {station}", docs_url=None, redoc_url=None, openapi_url=None)
+    # seeds, the Library and a busy setting's events are 0.5-1.3 MB of JSON: gzip cuts them 3-6x, which is what keeps
+    # a crowded hotspot under 3 s (probe 2026-12-07)
+    app.add_middleware(GZipMiddleware, minimum_size=2048, compresslevel=6)
     app.state.store, app.state.visitor = store, state
+    seed_index = [{"id": s["id"], "name": s["name"], "dataset": s["dataset"], "family": s.get("family"),
+                   "n_kept": s.get("n_kept", 0)} for s in store.seeds["seeds"]]
+    if seed_worker:
+        import httpx                       # here, not on the first live search: its import is a visitor's wait
 
     def admin(request: Request):
         if request.headers.get("x-demo-admin") != admin_key:
@@ -313,9 +322,10 @@ def create_station(*, station: int, admin_key: str, hub: str | None, dist: Path 
     # ── the visitor's session ──
     @app.post("/api/demo/ping")
     def ping(body: Claim):
-        """The client calls this on real input (a click or a key, throttled): the hub's idle clock."""
+        """The client calls this on real input (a click or a key, throttled), which moves the hub's idle clock, and
+        once a minute (input False) only to learn whether its copy was handed on."""
         mine = hub is None or (body.token is not None and body.token == state.claim)
-        if mine:
+        if mine and body.input:
             state.last_input = time.time()
         return {"mine": mine, "station": station, "epoch": state.epoch, "hub": hub}
 
@@ -360,6 +370,8 @@ def create_station(*, station: int, admin_key: str, hub: str | None, dist: Path 
             raise HTTPException(404, f"no slice {body.slice}")
         if len(body.spans) > 200:
             raise HTTPException(400, "at most 200 spans")
+        if any(len(sp) != 2 for sp in body.spans):
+            raise HTTPException(400, "a span is [start, end]")
         x = store.x(body.slice)
         return [envelope(x, a, b, body.px) for a, b in body.spans]
 
@@ -436,6 +448,11 @@ def create_station(*, station: int, admin_key: str, hub: str | None, dist: Path 
     def seeds():
         return store.seeds
 
+    @app.get("/api/demo/seed-index")
+    def seed_list():
+        """Which seeds there are, without their matches and null: what the Library needs to offer a family's seed."""
+        return seed_index
+
     @app.post("/api/demo/seed/live")
     def live_seed(body: LiveSeed):
         if body.slice not in store.slices:
@@ -451,11 +468,18 @@ def create_station(*, station: int, admin_key: str, hub: str | None, dist: Path 
             raise HTTPException(400, "the stretch is outside the recording")
         t0 = time.perf_counter()
         if seed_worker:
-            import httpx
-            r = httpx.post(f"{seed_worker}/search", json={"slice": body.slice, "a": a, "b": b},
-                           headers={"x-demo-admin": admin_key}, timeout=30.0)
+            try:
+                r = httpx.post(f"{seed_worker}/search", json={"slice": body.slice, "a": a, "b": b},
+                               headers={"x-demo-admin": admin_key}, timeout=30.0)
+            except httpx.HTTPError:
+                # the launcher restarts a worker that died within seconds; say so instead of a bare 500
+                raise HTTPException(503, "the search is restarting: try again in a few seconds")
             if r.status_code != 200:
-                raise HTTPException(r.status_code, f"seed worker: {r.text[:300]}")
+                try:
+                    msg = r.json().get("detail") or r.text
+                except ValueError:
+                    msg = r.text
+                raise HTTPException(r.status_code, str(msg)[:300])
             out = r.json()
         else:
             from demo_live import live_search   # standalone: the search runs in this process
