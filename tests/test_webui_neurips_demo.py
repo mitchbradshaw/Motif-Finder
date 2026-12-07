@@ -60,7 +60,10 @@ def _store(tmp: Path) -> Path:
         "references": [{"key": "r", "label": "R", "combo": "c1"}, {"key": "auto", "label": "Auto", "combo": None}],
         "menu": {"look_for": [], "clean_windows_s": [300.0], "detectors": []}, "null": {"method": "x", "draws": 4}}))
     (st / "library.json").write_text(json.dumps({"events": [], "families": [], "trains": [], "totals": {}}))
-    (st / "seeds.json").write_text(json.dumps({"seeds": [], "k": 25}))
+    (st / "seeds.json").write_text(json.dumps({"seeds": [
+        {"id": "S1", "name": "A A (typical drop)", "dataset": "a", "family": "a-A", "n_kept": 1, "matches": [], "null": [0.5] * 500},
+        {"id": "S2", "name": "CH2 drop", "dataset": "b", "family": None, "n_kept": 7, "matches": [], "null": [0.5] * 500}],
+        "k": 25}))
     (st / "researcher_events.json").write_text(json.dumps(research))
     (st / "stats" / "library.json").write_text(json.dumps({"a": {"n": 0}}))
     return st
@@ -149,6 +152,44 @@ def test_a_restarted_station_keeps_its_visitor(store):
     assert len(again.get("/api/demo/state").json()["runs"]) == 1
 
 
+def test_the_minute_check_does_not_hold_the_station(store):
+    """The client checks every minute whether its copy was handed on. That check is not input: a tab left open on a
+    table must still let its station go after 10 minutes (probe 2026-12-07: the idle clock went back to 0 every
+    minute, so the reset could never happen)."""
+    app = _station(store)
+    c = TestClient(app)
+    c.post("/api/demo/admin/claim", json={"token": "T"}, headers={"x-demo-admin": KEY})
+    app.state.visitor.last_input = time.time() - 900
+    assert c.post("/api/demo/ping", json={"token": "T", "input": False}).json()["mine"] is True
+    idle = c.get("/api/demo/admin/status", headers={"x-demo-admin": KEY}).json()["idle_s"]
+    assert idle > 890, "the minute check moved the idle clock"
+    c.post("/api/demo/ping", json={"token": "T"})                     # a click (the default) does move it
+    assert c.get("/api/demo/admin/status", headers={"x-demo-admin": KEY}).json()["idle_s"] < 5
+
+
+def test_snippets_refuse_a_span_that_is_not_a_pair(store):
+    c = TestClient(_station(store))
+    assert c.post("/api/demo/snippets", json={"slice": 1, "spans": [[1]]}).status_code == 400
+    assert c.post("/api/demo/snippets", json={"slice": 1, "spans": [[1, 5, 9]]}).status_code == 400
+
+
+def test_large_answers_are_compressed(store):
+    """Seeds, the Library and a busy setting's events are 0.5-1.3 MB of JSON: on a crowded hotspot that alone is
+    several seconds. gzip cuts them 3-6x."""
+    c = TestClient(_station(store))
+    r = c.get("/api/demo/signal/1?a=0&b=3600&px=4000", headers={"accept-encoding": "gzip"})
+    assert r.status_code == 200 and r.headers.get("content-encoding") == "gzip"
+
+
+def test_the_seed_index_names_each_family_seed_without_its_matches(store):
+    """The Library only needs to know which family has a seed on the shelf; it should not download every seed's
+    matches and null to learn it."""
+    c = TestClient(_station(store))
+    ix = c.get("/api/demo/seed-index").json()
+    assert ix == [{"id": "S1", "name": "A A (typical drop)", "dataset": "a", "family": "a-A", "n_kept": 1},
+                  {"id": "S2", "name": "CH2 drop", "dataset": "b", "family": None, "n_kept": 7}]
+
+
 def test_live_seed_refuses_stretches_it_cannot_search(store):
     c = TestClient(_station(store, hub=None))
     assert c.post("/api/demo/seed/live", json={"slice": 1, "a": 10, "b": 12}).status_code == 400
@@ -205,6 +246,25 @@ def test_an_idle_station_is_reset_and_handed_on(store):
     loc = d2.get("/claim").headers["location"]
     assert httpx.URL(loc).port == 8901
     assert apps[8901].state.visitor.claim == httpx.URL(loc).params["claim"]
+
+
+def test_a_station_that_dies_at_claim_time_is_skipped(store):
+    """The hub thinks a station is free (its last poll said so) but the station died since: the visitor gets the
+    next free station, not a server error."""
+    apps = {8900 + k: _station(store, n=k) for k in (1, 2)}
+    ports = _Ports(apps)
+
+    def transport(request: httpx.Request) -> httpx.Response:
+        if request.url.port == 8901 and request.url.path.endswith("/admin/claim"):
+            raise httpx.ConnectError("station 1 is gone")
+        return ports(request)
+
+    http = httpx.Client(transport=httpx.MockTransport(transport))
+    stations = [demo_hub.Station(k, 8900 + k) for k in (1, 2)]
+    hub = demo_hub.create_hub(stations=stations, admin_key=KEY, port=8900, public_url="http://booth:8900/",
+                              http=http, poll=False)
+    r = TestClient(hub, follow_redirects=False).get("/claim")
+    assert r.status_code == 303 and httpx.URL(r.headers["location"]).port == 8902
 
 
 def test_hub_front_page_carries_the_qr_and_the_admin_page_needs_the_key(store):
