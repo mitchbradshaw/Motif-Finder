@@ -1,4 +1,4 @@
-"""The NeurIPS demo's train rhythm (scripts/neurips_demo/rhythm.py, 8 Dec): a train's drops split into two kinds by
+"""The NeurIPS demo's train rhythm (scripts/neurips_demo/rhythm.py, 7 Dec): a train's drops split into two kinds by
 width when there are two, and what follows what is compared with a shuffled order. Pure numpy; conda's pytest."""
 from __future__ import annotations
 

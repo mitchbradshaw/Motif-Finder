@@ -191,7 +191,7 @@ def test_the_seed_index_names_each_family_seed_without_its_matches(store):
 
 
 def test_a_drawn_shape_is_searched_on_every_channel(store):
-    """Draw a shape (8 Dec): any curve a visitor draws, given a length in time, is searched on every channel like a
+    """Draw a shape (7 Dec): any curve a visitor draws, given a length in time, is searched on every channel like a
     marked stretch, with the same chance level; its own place is nowhere, so nothing is excluded."""
     c = TestClient(_station(store, hub=None))
     t = np.linspace(0, 1, 200)
@@ -217,7 +217,7 @@ def test_a_drawing_that_cannot_be_searched_is_refused_in_words(store):
 
 
 def test_machine_and_researcher_agree_per_electrode(store):
-    """Machine vs human (8 Dec): on one electrode, how many of the researcher's accepted drops Auto-detect found, and of
+    """Machine vs human (7 Dec): on one electrode, how many of the researcher's accepted drops Auto-detect found, and of
     Auto-detect's drops on stretches the researcher judged, how many the researcher accepted."""
     st = store[0]
     (st / "auto" / "1.json").write_text(json.dumps({"slice": 1, "n": 3, "events": [
@@ -234,9 +234,28 @@ def test_machine_and_researcher_agree_per_electrode(store):
     (st / "researcher_events.json").write_text(json.dumps(res))
     c = TestClient(_station(store))
     assert c.get("/api/demo/agreement/1").json() == {"slice": 1, "accepted": 2, "found": 1, "auto": 3,
-                                                      "auto_judged": 2, "auto_accepted": 1}
+                                                      "auto_judged": 2, "auto_accepted": 1, "merged": 0, "merging": 0}
     assert c.get("/api/demo/agreement/2").json()["accepted"] == 1
     assert c.get("/api/demo/agreement/99").status_code == 404
+
+
+def test_one_long_auto_drop_finds_one_accepted_drop_not_every_one_it_spans(store):
+    """Split gill CH4 (7 Dec): one 17-minute Auto-detect drop spans 7 of the researcher's 13 accepted drops, and the
+    page said Auto-detect "found 7" though it has 2 drops there. Each Auto-detect drop is credited with at most one
+    accepted drop (the largest one-to-one pairing), and the drops it runs together are counted, so the page can say
+    "where the researcher saw 3 drops, Auto-detect saw one"."""
+    st = store[0]
+    (st / "auto" / "1.json").write_text(json.dumps({"slice": 1, "n": 3, "events": [
+        {"s": 100, "e": 400, "depth_mv": 2.0},       # spans e1, e2 and e3
+        {"s": 1000, "e": 1010, "depth_mv": 1.0},     # on e4 alone
+        {"s": 3000, "e": 3010, "depth_mv": 1.0}]}))  # on nothing accepted
+    lib = json.loads((st / "library.json").read_text())
+    lib["events"] = [{"id": f"e{k}", "slice": 1, "dataset": "a", "top": t, "bottom": t + 5, "recovery": t + 10}
+                     for k, t in ((1, 120), (2, 220), (3, 320), (4, 1002), (5, 2000))]
+    (st / "library.json").write_text(json.dumps(lib))
+    got = TestClient(_station(store)).get("/api/demo/agreement/1").json()
+    assert (got["accepted"], got["found"], got["auto"]) == (5, 2, 3)
+    assert (got["merged"], got["merging"]) == (3, 1)
 
 
 def test_live_seed_refuses_stretches_it_cannot_search(store):
