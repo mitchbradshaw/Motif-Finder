@@ -48,8 +48,10 @@ The choices behind it are in [DECISIONS.md](DECISIONS.md).
 | A station crashes | the launcher starts it again within seconds; its visitor keeps their copy |
 | The guided tour | starts from the welcome page ("Take the 3-minute tour"), or "? Tour" in the rail |
 
-The laptop has 14 GB of memory. Close Opera, Chrome and other heavy programs before the session: the six stations
-plus the seed worker need about 1.5 GB.
+The laptop has 14 GB of memory. Close Opera, Chrome, chat apps and other Claude sessions before the session: the six
+stations plus the seed worker need about 1.5 GB. **Keep at least 3 GB free** (Task Manager › Performance › Memory).
+When memory runs short, Windows moves part of the search helper to disk, and a live search takes 2-3.4 s instead of
+0.7-1.2 s (test report of 7 Dec).
 
 ## What a visitor can do
 
@@ -118,6 +120,20 @@ It does not need the real `DATA/`: everything the demo reads is in `DATA/neurips
 - **Live seed search** searches 16 electrodes now. It takes 0.5-0.6 s alone, about 0.9 s with three at once and about
   1.4 s with six at once (server side). The six-visitor walk sends all six live searches in the same second, with six
   browsers drawing on this laptop as well; there a live search took up to 5.5 s.
+
+## Before the booth: the edge-case probe (since 2026-12-07)
+
+`scripts/neurips_demo/probe.py` pushes on every edge the happy-path walk does not. It covers cold links, history,
+fast input, marking at the edges, tour detours, two tabs, operator resets, a Wi-Fi drop, phones and tablets with touch,
+load times under four tablet and hotspot profiles, crashes, and an idle tab. Run it with the demo up and **never with
+visitors on**: it resets every station, and its crash section kills a station and the search helper on purpose (the
+launcher restarts them):
+
+    "/c/ProgramData/anaconda3/python.exe" scripts/neurips_demo/probe.py             # everything but idle and memory
+    "/c/ProgramData/anaconda3/python.exe" scripts/neurips_demo/probe.py --only idle,memory
+
+What it found on 7 Dec, what was fixed, the load times before and after, and five open choices about the demo's
+story are in [TEST_REPORT_20261207.md](TEST_REPORT_20261207.md).
 
 ## How it was checked (2026-11-25 night)
 
