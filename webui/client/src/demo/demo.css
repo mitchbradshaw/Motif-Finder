@@ -77,6 +77,8 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 .zoombar { display: flex; align-items: center; gap: 4px; margin: 2px 0 4px; }
 .zoom { border: 1px solid var(--border); background: #fff; border-radius: 7px; padding: 4px 9px; font-size: 13px; color: var(--text-2); }
 .zoom.on { background: var(--blue-100); border-color: var(--blue-200); color: var(--blue-600); }
+.zoom.listen { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; border-color: var(--teal); color: var(--teal); font-weight: 600; }
+.zoom.listen.on { background: #e6f6f4; color: #0b7a70; border-color: var(--teal); }
 .explore-grid { display: grid; grid-template-columns: 1fr 290px; gap: 14px; align-items: start; }
 .side { display: flex; flex-direction: column; gap: 14px; }
 .side .card { display: flex; flex-direction: column; gap: 10px; }
@@ -153,6 +155,20 @@ table.cmp tr.mine td { font-weight: 600; background: var(--blue-100); }
 .seed-card.on { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(13,148,136,0.15); }
 .seed-name { font-weight: 600; font-size: 14px; }
 .seed-result { display: flex; flex-direction: column; gap: 14px; }
+/* draw a shape (8 Dec) */
+.draw-card { border-style: dashed; border-color: var(--teal); }
+.draw-card .seed-name { color: var(--teal); }
+.draw-panel h3 { margin-bottom: 12px; }
+.draw-grid { display: grid; grid-template-columns: 1fr 300px; gap: 18px; align-items: start; }
+.draw-side { display: flex; flex-direction: column; gap: 12px; }
+.draw-side .btn { width: 100%; }
+.sketch-pad { border: 1.5px solid var(--border-strong); border-radius: 12px; background: #fff; overflow: hidden; cursor: crosshair; }
+.sketch-pad svg { display: block; }
+.sketch-ph { font-family: var(--font-ui); font-size: 15px; fill: var(--muted-2, #9ca3af); }
+.preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.preset-row .chip { font-family: var(--font-ui); }
+@media (max-width: 900px) { .draw-grid { grid-template-columns: 1fr; } }
+.verdict-line { flex-basis: 100%; font-size: 15px; color: var(--text-2); border-top: 1px solid var(--border); padding-top: 10px; }
 .exemplar { display: flex; flex-direction: column; gap: 4px; }
 .searching { color: var(--text-2); }
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }

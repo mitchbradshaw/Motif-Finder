@@ -41,9 +41,11 @@ export type Train = { id: string; dataset: string; slice: number; n: number; mem
   median_interval_s: number | null; cv: number | null }
 export type Library = { events: LibEv[]; families: Family[]; trains: Train[]; totals: { catalogue_spans?: number; recordings?: number } }
 export type Match = { slice: number; dataset: string; index: number; length: number; distance: number; snip?: Snip; pad?: number }
-export type Seed = { id: string; name: string; dataset: string; slice: number; event?: string; family?: string | null;
+/** A seed: from the shelf, a marked stretch ('live'), or a drawing ('sketch': no recording, its length in seconds). */
+export type Seed = { id: string; name: string; dataset: string | null; slice: number | null; event?: string; family?: string | null;
   a: number; b: number; fs: number; exemplar: Snip; matches: Match[]; n_matches: number; null: number[]; null_draws: number;
-  cut: number | null; n_kept: number; kept_by_dataset: Record<string, number>; elapsed_s?: number }
+  cut: number | null; n_kept: number; kept_by_dataset: Record<string, number>; elapsed_s?: number; seconds?: number }
+export type SeedIndexEntry = { id: string; name: string; dataset: string; family: string | null; n_kept: number }
 export type DatasetStats = { n: number; rate_per_h: number[]; intervals: { edges_s: number[]; counts: number[] } | null;
   median_interval_s: number | null; cv: number | null; lv: number | null; scatter: [number, number][];
   icicles: { dt: number; t0: number; v: number[]; depth: number }[]; slopes_mv_s: number[] }
@@ -130,7 +132,7 @@ export const api = {
   library: () => cached<Library>('/api/demo/library'),
   seeds: () => cached<{ seeds: Seed[]; k: number }>('/api/demo/seeds'),
   /** The shelf without its matches: enough for the Library to offer a family's seed (seeds is ~0.9 MB). */
-  seedIndex: () => cached<{ id: string; name: string; dataset: string; family: string | null; n_kept: number }[]>('/api/demo/seed-index'),
+  seedIndex: () => cached<SeedIndexEntry[]>('/api/demo/seed-index'),
   stats: (source: string) => cached<Stats>(`/api/demo/stats?source=${encodeURIComponent(source)}`),
   judge: (combo: string) => req<Judge>('GET', `/api/demo/judge/${combo}`),
   state: () => req<StationState>('GET', '/api/demo/state'),
@@ -138,6 +140,7 @@ export const api = {
   verdict: (combo: string, item: number, verdict: string) =>
     req<{ ok: boolean; verdicts: Record<string, string> }>('POST', `/api/demo/judge?token=${tok()}`, { combo, item, verdict }),
   liveSeed: (slice: number, a: number, b: number) => req<Seed>('POST', '/api/demo/seed/live', { slice, a, b }),
+  sketchSeed: (values: number[], seconds: number) => req<Seed>('POST', '/api/demo/seed/sketch', { values, seconds }),
   /** `input`: the visitor did something (a click, a key, opening the page). The minute timer's check is not input:
    *  it must not hold the station, or a tab left open would never let its copy go. */
   ping: (input = true) => req<{ mine: boolean; station: number; epoch: number; hub: string | null }>('POST', '/api/demo/ping', { token: claimToken(), input }),

@@ -30,6 +30,8 @@ export type Thread = {
   /** The stretch searched live, [slice, a, b]: kept apart from `span`, because opening a match marks the match in
    *  Explore, and Back must show the same results again, not search the match (probe 2026-12-07). */
   seedAt?: [number, number, number] | null
+  /** The drawing searched last (seed 'sketch'), so Back and a reload show its results again. */
+  sketch?: { values: number[]; seconds: number } | null
   autoOn: boolean          // Auto-detect drawn in Explore
   source: string           // Spike statistics' source
 }
@@ -55,7 +57,7 @@ export function defaultThread(m: Manifest): Thread {
   // the tour opens on the heart of lion's mane CH14's train: hours 6-10 of the slice
   const fs = lead.fs
   return { slice: lead.id, view: [Math.round(6 * 3600 * fs), Math.round(10 * 3600 * fs)], span: null,
-    combo: m.default_combo, ran: null, seed: null, seedAt: null, autoOn: false, source: 'library' }
+    combo: m.default_combo, ran: null, seed: null, seedAt: null, sketch: null, autoOn: false, source: 'library' }
 }
 
 export function DemoProvider({ m, children }: { m: Manifest; children: ReactNode }) {

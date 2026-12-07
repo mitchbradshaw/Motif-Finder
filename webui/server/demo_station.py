@@ -273,6 +273,11 @@ class Snips(BaseModel):
     px: int = 120
 
 
+class Sketch(BaseModel):
+    values: list[float]          # the drawn curve, left to right, up is up
+    seconds: float               # how long the visitor says the shape lasts
+
+
 def create_station(*, station: int, admin_key: str, hub: str | None, dist: Path = DIST,
                    store_dir: Path = STORE, state_dir: Path = STATE_DIR, seed_worker: str | None = None,
                    state_name: str | None = None) -> FastAPI:
@@ -485,6 +490,32 @@ def create_station(*, station: int, admin_key: str, hub: str | None, dist: Path 
             from demo_live import live_search   # standalone: the search runs in this process
             try:
                 out = live_search(store, body.slice, a, b)
+            except ValueError as e:
+                raise HTTPException(400, str(e))
+        out["elapsed_s"] = round(time.perf_counter() - t0, 3)
+        return out
+
+    @app.post("/api/demo/seed/sketch")
+    def sketch_seed(body: Sketch):
+        """Draw a shape (8 Dec): the drawn curve searched on every channel, by the shared seed worker."""
+        t0 = time.perf_counter()
+        if seed_worker:
+            try:
+                r = httpx.post(f"{seed_worker}/sketch", json={"values": body.values, "seconds": body.seconds},
+                               headers={"x-demo-admin": admin_key}, timeout=30.0)
+            except httpx.HTTPError:
+                raise HTTPException(503, "the search is restarting: try again in a few seconds")
+            if r.status_code != 200:
+                try:
+                    msg = r.json().get("detail") or r.text
+                except ValueError:
+                    msg = r.text
+                raise HTTPException(r.status_code, str(msg)[:300])
+            out = r.json()
+        else:
+            from demo_live import sketch_search
+            try:
+                out = sketch_search(store, body.values, body.seconds)
             except ValueError as e:
                 raise HTTPException(400, str(e))
         out["elapsed_s"] = round(time.perf_counter() - t0, 3)

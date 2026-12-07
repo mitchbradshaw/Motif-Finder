@@ -132,23 +132,21 @@ def _snippet(x, a, b, fs, n_max=120):
     return {"dt": step / fs, "v": [round(float(v), 4) for v in seg[::step]]}
 
 
-def live_search(store, sid: int, a: int, b: int) -> dict:
+def search_exemplar(store, ex: np.ndarray, fs_ex: float, exclude: tuple[int, int, int] | None = None) -> dict:
+    """Any seed, at its own sample rate fs_ex, against every slice and its noise copies: the matches (closest first),
+    the pooled null and the core's cut. `exclude` = (slice, a, b): the seed's own place is not a match."""
     from Working.discovery import seeded_search as SS
 
-    src = store.slices[sid]
-    ex = store.x(sid)[a:b]
-    if ex.std() <= 1e-12:
-        raise ValueError("this stretch is flat: mark one with a shape")
     ix = index(store)
     matches, null_d, draws = [], [], 0
     for s in store.slices.values():
-        e = _resample(ex, src["fs"], s["fs"])
+        e = _resample(ex, fs_ex, s["fs"])
         m = len(e)
         if m >= s["n"] // 4:
             continue
         for d, i in top_k(ix.real[s["id"]].profile(e), K + 1, m):
-            if s["id"] == sid and i < b and i + m > a:
-                continue          # the seed's own place is not a match
+            if exclude and s["id"] == exclude[0] and i < exclude[2] and i + m > exclude[1]:
+                continue
             matches.append({"slice": s["id"], "dataset": s["dataset"], "index": i, "length": m,
                             "distance": round(d, 4)})
         for ser in ix.null[s["id"]]:
@@ -163,7 +161,40 @@ def live_search(store, sid: int, a: int, b: int) -> dict:
         mt["snip"] = _snippet(x, mt["index"] - pad, mt["index"] + mt["length"] + pad, store.slices[mt["slice"]]["fs"])
         mt["pad"] = pad
     datasets = [d["key"] for d in store.manifest["datasets"]]
+    return {"matches": matches[:SHOWN], "n_matches": len(matches), "null": sorted(round(d, 4) for d in null_d),
+            "null_draws": draws, "cut": cut, "n_kept": len(kept),
+            "kept_by_dataset": {k: sum(1 for m in kept if m["dataset"] == k) for k in datasets}}
+
+
+def live_search(store, sid: int, a: int, b: int) -> dict:
+    src = store.slices[sid]
+    ex = store.x(sid)[a:b]
+    if ex.std() <= 1e-12:
+        raise ValueError("this stretch is flat: mark one with a shape")
+    out = search_exemplar(store, ex, src["fs"], exclude=(sid, a, b))
     return {"id": "live", "name": "Your marked stretch", "dataset": src["dataset"], "slice": sid, "a": a, "b": b,
-            "fs": src["fs"], "exemplar": _snippet(store.x(sid), a, b, src["fs"]), "matches": matches[:SHOWN],
-            "n_matches": len(matches), "null": sorted(round(d, 4) for d in null_d), "null_draws": draws, "cut": cut,
-            "n_kept": len(kept), "kept_by_dataset": {k: sum(1 for m in kept if m["dataset"] == k) for k in datasets}}
+            "fs": src["fs"], "exemplar": _snippet(store.x(sid), a, b, src["fs"]), **out}
+
+
+SKETCH_POINTS = (16, 400)       # a drawing pad sends ~200 points
+SKETCH_SECONDS = (15.0, MAX_SEED_S)
+
+
+def sketch_search(store, values, seconds: float) -> dict:
+    """Draw a shape (8 Dec): a curve drawn on the pad, given a length in time, searched like a marked stretch. The
+    distance is z-normalised, so only the shape counts, not how tall it was drawn."""
+    v = np.asarray(values, dtype=np.float64)
+    if not SKETCH_POINTS[0] <= len(v) <= SKETCH_POINTS[1]:
+        raise ValueError("draw across the box: a shape needs a start, a middle and an end")
+    if not np.isfinite(v).all():
+        raise ValueError("the drawing has gaps: draw it again")
+    if not SKETCH_SECONDS[0] <= float(seconds) <= SKETCH_SECONDS[1]:
+        raise ValueError("pick a length between 15 seconds and 5 minutes")
+    if v.std() <= 1e-9 * max(1.0, float(np.abs(v).max())):
+        raise ValueError("this shape is flat: draw one with ups and downs")
+    fs_ex = len(v) / float(seconds)
+    out = search_exemplar(store, v, fs_ex)
+    step = max(1, int(math.ceil(len(v) / 200)))
+    return {"id": "sketch", "name": "Your drawing", "dataset": None, "slice": None, "a": 0, "b": len(v), "fs": fs_ex,
+            "seconds": float(seconds), "exemplar": {"dt": step / fs_ex, "v": [round(float(z), 4) for z in v[::step]]},
+            **out}

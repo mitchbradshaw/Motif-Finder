@@ -36,10 +36,11 @@ type TraceProps = {
   sid: number; fs: number; a: number; b: number; height?: number; combo?: string
   boxes?: Box[]; span?: [number, number] | null; onSpan?: (a: number, b: number) => void
   onBox?: (i: number) => void; axis?: boolean; color?: string; testid?: string; tour?: string; ghost?: boolean
+  playhead?: number | null      // a sample index: where the sound is (Hear it)
 }
 
 /** One channel between samples a and b: the min/max band per pixel, event boxes, a draggable selection. */
-export function Trace({ sid, fs, a, b, height = 220, combo, boxes, span, onSpan, onBox, axis = true, color, testid, tour, ghost }: TraceProps) {
+export function Trace({ sid, fs, a, b, height = 220, combo, boxes, span, onSpan, onBox, axis = true, color, testid, tour, ghost, playhead }: TraceProps) {
   const [ref, w] = useWidth<HTMLDivElement>()
   const [env, setEnv] = useState<Envelope | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -121,6 +122,8 @@ export function Trace({ sid, fs, a, b, height = 220, combo, boxes, span, onSpan,
             </g>
           })}
           <path d={geo.d} fill={ghost ? '#c7cbd1' : (color ?? '#1f2937')} stroke={ghost ? '#c7cbd1' : (color ?? '#1f2937')} strokeWidth={0.6} />
+          {playhead != null && playhead >= a && playhead <= b && <line x1={geo.X(playhead)} x2={geo.X(playhead)} y1={padT} y2={H - padB}
+            stroke="#e5484d" strokeWidth={2} data-testid="playhead" />}
           {axis && <g className="axis">
             {ticks.map(t => { const x = ((t * 3600 * fs - a) / (b - a)) * w; return <g key={t}><line x1={x} x2={x} y1={H - padB} y2={H - padB + 4} stroke="#9ca3af" /><text x={x} y={H - 6} textAnchor={x < 24 ? 'start' : x > w - 24 ? 'end' : 'middle'}>{hLabel(t)}</text></g> })}
             <text x={4} y={padT + 10} className="ylab">{fmtMv(geo.hi)}</text>

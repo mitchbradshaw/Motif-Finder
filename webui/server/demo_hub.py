@@ -212,6 +212,11 @@ class LiveSeed(BaseModel):
     b: int
 
 
+class SketchBody(BaseModel):
+    values: list[float]
+    seconds: float
+
+
 def create_seed_worker(*, admin_key: str) -> FastAPI:
     from demo_station import Store, STORE
     import demo_live
@@ -237,6 +242,16 @@ def create_seed_worker(*, admin_key: str) -> FastAPI:
         ready.wait(60)
         try:
             return demo_live.live_search(store, body.slice, body.a, body.b)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @app.post("/sketch")
+    def sketch(body: SketchBody, request: Request):
+        if request.headers.get("x-demo-admin") != admin_key:
+            raise HTTPException(403, "stations only")
+        ready.wait(60)
+        try:
+            return demo_live.sketch_search(store, body.values, body.seconds)
         except ValueError as e:
             raise HTTPException(400, str(e))
 
