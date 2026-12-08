@@ -253,3 +253,41 @@ above instead.
   "found 7 of 13" while Auto-detect has 2 drops there. It now pairs drops one to one (above).
 - **The agreement read "Of the 1 Auto-detect drops… 100%"** and "1 accepted… found 0 of them". Counts of one now
   read as a sentence: "The one Auto-detect drop the researcher also judged was accepted".
+
+## 2026-12-08: a copy for one person, and a video (researcher)
+
+The brief came in two parts. First the question, "how can I share this site with my professor? can they go to a
+repo/open a zip file?". Then, after the options: "Build the zip, and record the video, ill send both".
+
+**In plain words.** The repo is the whole workshop: the research code, the real database and the cluster scripts. The
+demo is one exhibit. So the professor gets the exhibit in a box: a zip with one double-click file to start it. A
+second, smaller box holds a film of someone walking through it. How to build both, and how they were checked, is in
+[README.md](README.md).
+
+Decided, and why:
+
+1. **One station, no hub.** The hub exists to hand stations to strangers by QR code. One person on their own computer
+   needs none of that, so the zip runs `demo_station.py` alone on 127.0.0.1. The station is unedited: with no hub its
+   claim guard lets every write through, and with no seed worker the live search runs in the same process.
+2. **The core's one function travels alone.** The live search imports a single function from the research code: the
+   cut that decides which matches beat chance. The zip carries a copy of that function, not the code base. The build
+   checks the copy against the core on 500 random cases and refuses to pack if they ever differ. A test checks that
+   the copy imports nothing but numpy.
+3. **Python is required; nothing is bundled.** A frozen app (PyInstaller and the like) would need a new dependency, one
+   build per system, and signing to open on a Mac. The cost of not bundling: the professor needs Python 3.10 or newer,
+   and the first start needs the internet if their Python lacks the four packages.
+4. **The private environment is clean.** It does not see the person's own packages. In the first build it did, and an
+   offline test showed why that is wrong. The test used a python.org Python whose packages came from Anaconda, and
+   its numpy failed to load. pip counted that broken numpy as already installed, so it would never have fixed it. A
+   clean environment installs its own four.
+5. **The video narrates itself.** The guided tour's pop-ups already explain each step, so the video holds each one
+   for its reading time instead of adding a voice. A drawn cursor shows where each click lands, and captions cover the
+   title, the four extras and the end. It is silent, so the Listen step says so on screen.
+
+**Not checked** on this laptop, so the first real run is the professor's:
+
+- a real Mac (Gatekeeper's warning, and Archive Utility);
+- a real first-start download from PyPI;
+- Python 3.10 itself.
+
+Until then, `Read me first.txt` says what to do at each of those points.

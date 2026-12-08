@@ -118,6 +118,69 @@ It does not need the real `DATA/`: everything the demo reads is in `DATA/neurips
 | `DATA/neurips_demo/store` | 161 MB |
 | `DATA/neurips_demo/slices` | 16 MB |
 
+## A copy for one person: the take-home zip and the tour video (2026-12-08)
+
+**In plain words.** The booth is a small lending library: one laptop hands out private copies to six visitors at
+once. The take-home zip is one of those copies, boxed up to post. Someone unzips it and double-clicks a file, and the
+demo opens in their own browser, served by their own computer. There is no QR code and no hotspot, and nothing is sent
+anywhere. The video is the same walk filmed: five silent minutes of the guided tour, for someone who will not run it.
+
+**Build the zip** from the demo checkout. Build the client into a folder of its own, so the booth's `dist-neurips` is
+left alone, then pack:
+
+    cd webui/client && npx vite build --mode neurips --outDir <scratch>/dist-neurips-pack && cd ../..
+    "/c/ProgramData/anaconda3/python.exe" scripts/neurips_demo/make_take_home.py --out "<folder>/MycoWave demo.zip" --dist <scratch>/dist-neurips-pack
+
+The zip holds one folder, `MycoWave demo/`:
+
+- **The starters:** `Read me first.txt` and two double-click starters, one for Windows and one for a Mac.
+- **`app/`:** the station unedited, the built client, the whole store, and the 16 slices the store names.
+- **One function from the core:** the cut the live search uses, copied alone. The build checks it against the core on
+  500 random cases.
+
+The 8 Dec build is 2,220 files, 180 MB unpacked, 94 MB zipped. `app/BUILD.txt` names the commit it came from.
+
+**What the person needs:** Python 3.10 or newer. A starter finds one (`py`, `python`, `python3`, or a python.org,
+Homebrew or Anaconda install). If that Python lacks numpy, scipy, fastapi or uvicorn, the first start makes a private
+environment in `app/.venv` and installs all four there. That takes a few minutes and needs the internet, and the
+person's own Python is not changed. Deleting the folder removes everything.
+
+**Record the video:** start an unpacked copy on a port of its own, then run the recorder (Playwright and ffmpeg):
+
+    "<unpacked>/MycoWave demo/app/start_demo.py" --no-browser --port 8963      # with webui/.venv's python
+    "/c/ProgramData/anaconda3/python.exe" scripts/neurips_demo/record_tour.py --url http://127.0.0.1:8963 --out "<folder>/MycoWave demo - tour.mp4"
+
+`--shots <folder>` instead of `--out` is a dry run that saves screenshots and no video. The video has:
+
+- a title card;
+- the guided tour's 18 steps, each pop-up held for its reading time;
+- four extras with captions: draw a shape, the machine's drops beside the researcher's, inside the CH14 train, and
+  how regular each beat is;
+- an end card.
+
+The 8 Dec take is 5:06 at 1920x1200, 13.5 MB, H.264. The recorder fails on any console error, failed request or red
+card; this take had none.
+
+**How the zip was checked (8 Dec):**
+
+- **Unit tests:** `tests/test_webui_neurips_take_home.py` passes (5 tests, with webui/.venv), as does
+  `tests/test_import_boundaries.py`. The tests build a pack from a fake demo folder, start the unpacked copy and
+  search a drawn shape.
+- **On Windows:**
+  - Unpacked with PowerShell's `Expand-Archive` into a path with spaces, and started by the `.bat`.
+  - A first start with no internet made the private environment. It then said the install had failed and paused,
+    rather than vanishing.
+  - With the packages in place, every page answered from the real store, including a drawn-shape search (0.8 s) and
+    a live search (0.9 s).
+- **Python 3.11:** the starter runs up to the package check, and every `.py` in the pack compiles.
+- **Linux (WSL):** the Mac starter unpacks as executable, finds `python3` and runs end to end.
+
+**Not checked:**
+
+- a real Mac (Gatekeeper's "unidentified developer" warning, and Archive Utility);
+- a real first-start download from PyPI;
+- Python 3.10 itself (this laptop has 3.11 and newer).
+
 ## How it was checked again (2026-11-26, with chocolate oyster)
 
 - **Unit tests** (the 14 above) and `tests/test_import_boundaries.py` pass. The client type-checks and builds.
