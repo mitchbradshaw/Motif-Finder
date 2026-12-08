@@ -77,6 +77,9 @@ def run_in_private_env(argv, missing):
         if r.returncode != 0 or not py.exists():
             stop("Could not make the private environment (see the message above).",
                  "Install the packages into your Python instead, then start again:", INSTALL_BY_HAND)
+    if subprocess.run([str(py), "-c", "pass"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+        stop("The private environment in app/.venv does not run (was the Python that made it removed?).",
+             "Delete the app/.venv folder and start again.")
     ready = subprocess.run([str(py), "-c", "import " + ", ".join(NEEDED)],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
     if not ready:

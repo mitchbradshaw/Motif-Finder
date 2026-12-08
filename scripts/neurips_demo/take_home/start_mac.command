@@ -15,7 +15,9 @@ ok() { "$1" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' >
 cands=()
 p=$(command -v python3 2>/dev/null)
 # a Mac without Apple's command line tools has a /usr/bin/python3 that only offers to install them: skip that one
-if [ -n "$p" ] && { [ "$p" != /usr/bin/python3 ] || xcode-select -p >/dev/null 2>&1; }; then cands+=("$p"); fi
+# (on Linux /usr/bin/python3 is a real Python, so this file starts the demo there too)
+if [ -n "$p" ] && { [ "$p" != /usr/bin/python3 ] || [ "$(uname)" != Darwin ] || xcode-select -p >/dev/null 2>&1; }
+then cands+=("$p"); fi
 for c in /opt/homebrew/bin/python3 /usr/local/bin/python3 \
          /Library/Frameworks/Python.framework/Versions/3.*/bin/python3 \
          "$HOME"/anaconda3/bin/python3 "$HOME"/miniconda3/bin/python3 "$HOME"/miniforge3/bin/python3 \
