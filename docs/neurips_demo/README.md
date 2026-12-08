@@ -150,7 +150,7 @@ person's own Python is not changed. Deleting the folder removes everything.
     "<unpacked>/MycoWave demo/app/start_demo.py" --no-browser --port 8963      # with webui/.venv's python
     "/c/ProgramData/anaconda3/python.exe" scripts/neurips_demo/record_tour.py --url http://127.0.0.1:8963 --out "<folder>/MycoWave demo - tour.mp4"
 
-`--shots <folder>` instead of `--out` is a dry run that saves screenshots and no video. The video has:
+`--shots <folder>` instead of `--out` is a dry run that saves screenshots and no video. The recorder's video has:
 
 - a title card;
 - the guided tour's 18 steps, each pop-up held for its reading time;
@@ -158,8 +158,15 @@ person's own Python is not changed. Deleting the folder removes everything.
   how regular each beat is;
 - an end card.
 
-The 8 Dec take is 5:06 at 1920x1200, 13.5 MB, H.264. The recorder fails on any console error, failed request or red
-card; this take had none.
+The recorder fails on any console error, failed request or red card; the 8 Dec take (5:06 at 1920x1200, H.264) had
+none.
+
+**The video as sent has no title card.** The researcher had it cut, so the video opens on the welcome page. The cut
+drops the take's first 144 frames: 4.8 s, the first frame with the card fully faded. It then re-encodes, and the
+result matches the take frame for frame (PSNR 59.5 dB on average, 49 dB at the worst). The sent video is 5:02 and
+13.5 MB:
+
+    ffmpeg -i "<take>.mp4" -vf "trim=start_frame=144,setpts=PTS-STARTPTS" -an -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -colorspace bt709 -color_range tv -movflags +faststart "MycoWave demo - tour.mp4"
 
 **How the zip was checked (8 Dec):**
 

@@ -282,7 +282,8 @@ Decided, and why:
    clean environment installs its own four.
 5. **The video narrates itself.** The guided tour's pop-ups already explain each step, so the video holds each one
    for its reading time instead of adding a voice. A drawn cursor shows where each click lands, and captions cover the
-   title, the four extras and the end. It is silent, so the Listen step says so on screen.
+   title, the four extras and the end. It is silent, so the Listen step says so on screen. Later on 8 Dec the
+   researcher had the green title card cut, so the video sent opens straight on the welcome page. The end card stays.
 
 **Not checked** on this laptop, so the first real run is the professor's:
 
