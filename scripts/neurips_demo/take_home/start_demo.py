@@ -5,9 +5,10 @@
     python app/start_demo.py --check       says what it would use, and stops
 
 The two "Start MycoWave demo" files next to the app folder run this with a Python they find. It needs Python 3.10 or
-newer and four packages (numpy, scipy, fastapi, uvicorn). If the Python it was started with lacks any of them, it
-makes a private environment in app/.venv once (this needs the internet), installs them there - never into your own
-Python - and runs itself with that environment from then on.
+newer and four packages (numpy, scipy, fastapi, uvicorn). If the Python it was started with lacks any of them (or has
+one that fails to import), it makes a private environment in app/.venv once (this needs the internet), installs its
+own copies of all four there - never into your own Python - and runs itself with that environment from then on. The
+environment does not see your Python's packages, so a broken one there cannot follow the demo in.
 
 This is the booth's station (webui/server/demo_station.py) run for one person, with no hub: packed by
 scripts/neurips_demo/make_take_home.py. Kept parseable by old Pythons, so one says it is too old instead of failing.
@@ -63,7 +64,7 @@ def venv_python():
 
 
 def run_in_private_env(argv, missing):
-    """This Python lacks some packages: use (or make, once) app/.venv, install them there, run this script with it."""
+    """This Python lacks some packages: use (or make, once) app/.venv, install all four there, run this with it."""
     if os.environ.get("MYCOWAVE_DEMO_ENV") == "1":
         stop("The private environment in app/.venv still lacks " + ", ".join(missing) + ".",
              "Delete the app/.venv folder and start again. If that fails too, install them into your Python:",
@@ -71,9 +72,9 @@ def run_in_private_env(argv, missing):
     py = venv_python()
     if not py.exists():
         say("This Python lacks " + ", ".join(missing) + ".",
-            "First start: making a private environment in app/.venv and installing them there.",
+            "First start: making a private environment in app/.venv with its own copies of " + ", ".join(NEEDED) + ".",
             "This happens once, needs the internet and takes a few minutes. Your own Python is not changed.", "")
-        r = subprocess.run([sys.executable, "-m", "venv", "--system-site-packages", str(VENV)])
+        r = subprocess.run([sys.executable, "-m", "venv", str(VENV)])
         if r.returncode != 0 or not py.exists():
             stop("Could not make the private environment (see the message above).",
                  "Install the packages into your Python instead, then start again:", INSTALL_BY_HAND)
