@@ -181,8 +181,9 @@ def test_the_unpacked_copy_starts_on_its_own_and_answers_a_drawn_shape(pack, tmp
     with zipfile.ZipFile(pack) as z:
         z.extractall(where)
     app = where / TOP / "app"
-    # -I: no PYTHONPATH, no current folder, no script folder on the path - the copy must find its own parts
-    chk = subprocess.run([sys.executable, "-I", str(app / "start_demo.py"), "--check"], cwd=tmp_path,
+    # -E -P: no PYTHONPATH, no current folder, no script folder on the path - the copy must find its own parts
+    # (not -I: it also hides the user site, where this machine's webui/.venv keeps one of fastapi's dependencies)
+    chk = subprocess.run([sys.executable, "-E", "-P", str(app / "start_demo.py"), "--check"], cwd=tmp_path,
                          capture_output=True, text=True, timeout=180)
     assert chk.returncode == 0, chk.stdout + chk.stderr
     cut = [ln.split(": ", 1)[1] for ln in chk.stdout.splitlines() if ln.startswith("the cut: ")]
@@ -191,8 +192,8 @@ def test_the_unpacked_copy_starts_on_its_own_and_answers_a_drawn_shape(pack, tmp
     port = _free_port()
     log_path = tmp_path / "server.log"
     with log_path.open("w") as log:
-        p = subprocess.Popen([sys.executable, "-I", str(app / "start_demo.py"), "--no-browser", "--port", str(port)],
-                             cwd=tmp_path, stdout=log, stderr=subprocess.STDOUT)
+        p = subprocess.Popen([sys.executable, "-E", "-P", str(app / "start_demo.py"), "--no-browser",
+                              "--port", str(port)], cwd=tmp_path, stdout=log, stderr=subprocess.STDOUT)
         try:
             base = f"http://127.0.0.1:{port}"
             t0 = time.time()
