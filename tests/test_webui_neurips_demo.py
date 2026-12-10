@@ -5,6 +5,7 @@ round-trips through OpenCV's decoder. Run with webui/.venv (FastAPI)."""
 from __future__ import annotations
 
 import json
+import math
 import sys
 import time
 from pathlib import Path
@@ -353,6 +354,72 @@ def test_the_qr_code_decodes_back_to_its_text(text):
     img[32:32 + n * 8, 32:32 + n * 8] = np.kron(1 - m, np.ones((8, 8), dtype=np.uint8)) * 255
     val, _, _ = cv2.QRCodeDetector().detectAndDecode(img)
     assert val == text
+
+
+def _website_bucket(v, n):
+    """Dwij's website's bucket() (fungikit-website js/modules/bundle.js), sample k at time k: n evenly spaced points,
+    each sample to the nearest (Math.round: half up), the mean of each, a gap carried forward, a leading gap the first
+    value."""
+    m = len(v)
+    sums, cnt = [0.0] * n, [0] * n
+    for k, z in enumerate(v):
+        b = min(n - 1, math.floor(k / ((m - 1) or 1) * (n - 1) + 0.5))
+        sums[b] += z
+        cnt[b] += 1
+    out, last = [], None
+    for b in range(n):
+        if cnt[b]:
+            last = sums[b] / cnt[b]
+        out.append(last)
+    first = next((z for z in out if z is not None), 0.0)
+    return [first if z is None else z for z in out]
+
+
+def test_the_sound_is_the_websites_bucket_means_over_the_stretchs_full_range(store):
+    """Listen (10 Dec) plays a stretch as Dwij's MycoKit listen pages play theirs: 20 values a second of sound, each
+    the mean of its share of the samples (his website's bucket()), on a scale from the stretch's lowest sample to its
+    highest. Served in mV, whatever the slice is stored in."""
+    c = TestClient(_station(store))
+    x = demo_station.Store(store[0]).x(1)
+    for a, b, n in ((0, 3600, 400), (100, 250, 400), (7, 3000, 900)):     # 150 samples on 400 points: gaps
+        r = c.get(f"/api/demo/sound/1?a={a}&b={b}&n={n}")
+        assert r.status_code == 200, r.text
+        out = r.json()
+        assert len(out["values"]) == n and out["units"] == "mV"
+        assert np.allclose(out["values"], _website_bucket(list(x[a:b]), n), atol=1e-4)
+        assert abs(out["lo"] - x[a:b].min()) < 1e-4 and abs(out["hi"] - x[a:b].max()) < 1e-4
+    for q in ("a=0&b=3600&n=1", "a=0&b=3600&n=5000", "a=10&b=5&n=400", "a=0&b=99999&n=400", "a=0&b=1&n=400"):
+        r = c.get(f"/api/demo/sound/1?{q}")
+        assert r.status_code == 400 and r.json()["detail"], q
+    assert c.get("/api/demo/sound/99?a=0&b=10&n=400").status_code == 404
+
+
+def test_the_shapes_with_names_come_from_the_store_or_say_why_not(store):
+    """Shapes with names (10 Dec): the lab's named shapes with Dwij's graphs and sound, pre-computed into the store by
+    scripts/neurips_demo/precompute_named.py. A store without them says so in words, never with a blank."""
+    st = store[0]
+    r = TestClient(_station(store)).get("/api/demo/named")
+    assert r.status_code == 404 and "precompute_named" in r.json()["detail"]
+    named = {"credit": "x", "shapes": [{"key": "sharkfin", "name": "Sharkfin", "clips": [], "seed": None}]}
+    (st / "named.json").write_text(json.dumps(named))
+    assert TestClient(_station(store)).get("/api/demo/named").json() == named
+
+
+def test_a_seed_longer_than_a_visitor_can_mark_is_still_searched_exactly():
+    """The named shapes' seeds run to 17 minutes, past the 5 minutes the live index is sized for: the cached FFT still
+    gives the exact z-normalised distance, because its circular wrap stays below the first window it reads."""
+    import demo_live as L
+
+    rng = np.random.default_rng(5)
+    x = np.cumsum(rng.standard_normal(3000)) * 0.02 - 450.0
+    q = x[1200:2100].copy()                     # 900 samples against an index sized for 100
+    d = L.Series(x, m_max=100).profile(q)
+    m = len(q)
+    qz = (q - q.mean()) / q.std()
+    brute = [np.sqrt(np.sum(((w - w.mean()) / w.std() - qz) ** 2))
+             for w in (x[i:i + m] for i in range(len(x) - m + 1))]
+    assert np.allclose(d, brute, atol=1e-4)          # 2.5e-5 at the self-match itself: a square root of ~0
+    assert int(np.argmin(d)) == 1200
 
 
 def test_the_live_search_finds_what_the_core_finds():
