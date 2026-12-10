@@ -52,6 +52,9 @@ class Store:
         self.seeds = json.loads((store / "seeds.json").read_text())
         self.researcher = json.loads((store / "researcher_events.json").read_text())
         self._auto = {sid: json.loads((store / "auto" / f"{sid}.json").read_text()) for sid in self.slices}
+        # shapes with names (10 Dec): scripts/neurips_demo/precompute_named.py; a store made before then has none
+        named = store / "named.json"
+        self.named = json.loads(named.read_text()) if named.exists() else None
 
     def x(self, sid: int) -> np.ndarray:
         """The slice in mV (V slices x 1000), kept in memory."""
@@ -163,6 +166,27 @@ def envelope(x: np.ndarray, a: int, b: int, px: int):
         r = seg.reshape(-1, step)
         lo, hi = r.min(axis=1), r.max(axis=1)
     return {"a": a, "b": a + len(lo) * step, "step": step, "lo": np.round(lo, 4).tolist(), "hi": np.round(hi, 4).tolist()}
+
+
+SOUND_POINTS = (2, 2000)        # 20 a second of sound: 45 s is 900
+
+
+def sound_points(x: np.ndarray, a: int, b: int, n: int) -> list[float]:
+    """Listen (10 Dec): samples a..b as the n values Dwij's MycoKit sound plays, one after another. His website's
+    bucket() (fungikit-website js/modules/bundle.js) with sample k at time k: n evenly spaced points, each sample to the
+    nearest (Math.round: half up), the mean of each, a point with no sample carrying the one before, a leading gap the
+    first value."""
+    seg = np.asarray(x[a:b], dtype=np.float64)
+    m = len(seg)
+    idx = np.minimum(n - 1, np.floor(np.arange(m) / max(1, m - 1) * (n - 1) + 0.5).astype(np.int64))
+    sums = np.bincount(idx, weights=seg, minlength=n)
+    cnt = np.bincount(idx, minlength=n)
+    has = cnt > 0
+    last = np.maximum.accumulate(np.where(has, np.arange(n), -1))
+    first = int(np.argmax(has))
+    pick = np.where(last >= 0, last, first)
+    means = sums[pick] / cnt[pick]
+    return [round(float(v), 4) for v in means]
 
 
 def _overlap(a0, a1, b0, b1):
@@ -423,6 +447,29 @@ def create_station(*, station: int, admin_key: str, hub: str | None, dist: Path 
             x = store.x(sid)
         b = b or len(x)
         return envelope(x, a, b, px)
+
+    @app.get("/api/demo/sound/{sid}")
+    def sound(sid: int, a: int, b: int, n: int):
+        """Listen (10 Dec): a stretch as Dwij's MycoKit listen pages play their graphs (DECISIONS.md "2026-12-10"):
+        n values, played 20 a second, on a scale from the stretch's lowest sample (lo) to its highest (hi), in mV."""
+        if sid not in store.slices:
+            raise HTTPException(404, f"no slice {sid}")
+        if not SOUND_POINTS[0] <= n <= SOUND_POINTS[1]:
+            raise HTTPException(400, f"n is how many notes: {SOUND_POINTS[0]} to {SOUND_POINTS[1]}")
+        x = store.x(sid)
+        if a < 0 or b > len(x) or b - a < 2:
+            raise HTTPException(400, "a stretch to play holds at least 2 samples inside the recording")
+        seg = x[a:b]
+        return {"slice": sid, "a": a, "b": b, "n": n, "units": "mV", "values": sound_points(x, a, b, n),
+                "lo": round(float(seg.min()), 4), "hi": round(float(seg.max()), 4)}
+
+    @app.get("/api/demo/named")
+    def named():
+        """Shapes with names (10 Dec): the lab's named shapes with Dwij's graphs and sound, each searched in advance."""
+        if store.named is None:
+            raise HTTPException(404, "the shapes with names are not in this store: run "
+                                     "scripts/neurips_demo/precompute_named.py")
+        return store.named
 
     @app.post("/api/demo/snippets")
     def snippets(body: Snips):

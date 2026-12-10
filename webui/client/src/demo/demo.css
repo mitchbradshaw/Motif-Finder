@@ -283,3 +283,20 @@ table.cmp tr.mine td { font-weight: 600; background: var(--blue-100); }
 .step-out { grid-column: 3; }
 
 .all-ch { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-2); margin-left: 12px; }
+/* shapes with names (10 Dec, named.tsx): Dwij's graphs keep their own paper colour, so a card shows whose they are */
+.named-h { margin-top: 16px; }
+.graph-thumb { border-radius: 6px; background-color: #f2e6e3; background-repeat: no-repeat; }
+.named-wrap { display: flex; flex-direction: column; gap: 14px; }
+.named-blurb { margin: 0 0 12px; font-size: 15px; color: var(--text-2); max-width: 760px; line-height: 1.45; }
+.named-clips { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.named-clip { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.named-clip:only-child { max-width: 680px; }
+.named-graph { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+.named-graph img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+.named-playhead { position: absolute; width: 2px; margin-left: -1px; background: #dc2626; box-shadow: 0 0 6px rgba(220,38,38,0.5); pointer-events: none; }
+.named-clip figcaption { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--text-2); line-height: 1.4; }
+.named-clip figcaption .btn { flex: none; min-width: 64px; }
+.named-clip.on .named-graph { border-color: var(--teal); }
+.named-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+.named-foot .hint { margin: 0; }
+.named-credit { margin: 12px 0 0; }

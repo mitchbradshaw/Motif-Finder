@@ -1,10 +1,10 @@
 /* Inside a train (7 Dec): its drops in order, by kind when there are two kinds of drop; what follows what, against a
-   shuffled order; the gap to the next drop; and the train as sound, thin drops ticking high and wide ones low.
-   Lion's mane CH14's train is thin and wide drops that take turns (the 23 Nov finding, rhythm.py). */
+   shuffled order; the gap to the next drop; and the train as sound, in Dwij's MycoKit tone (10 Dec, sound.ts): each drop
+   a fall in pitch. Lion's mane CH14's train is thin and wide drops that take turns (the 23 Nov finding, rhythm.py). */
 import { useEffect, useRef, useState } from 'react'
 import { Spark, useWidth } from '../charts'
 import type { LibEv, Library, Rhythm, Train } from '../api'
-import { audioContext, play } from '../sound'
+import { audioContext, controlPoints, noteFreqs, play, playSeconds } from '../sound'
 import { api, fmtDur, fmtNum, useDemo } from '../store'
 
 const KIND_COL = ['#a78bfa', '#5b21b6']        // thin: light, wide: dark
@@ -34,18 +34,11 @@ export function TrainDetail({ t, L }: { t: Train; L: Library }) {
     const ctx = audioContext()            // inside the tap (iPad Safari)
     if (!ctx) return
     const p = t.start, q = Math.max(t.end, t.start + 2)
-    let dmax = 1e-9
-    for (const e of mem) dmax = Math.max(dmax, Math.abs(e.depth_mv ?? 0))
-    const events = mem.map((e, i) => ({ at: (e.bottom - p) / (q - p), depth: Math.abs(e.depth_mv ?? 0) / dmax,
-      pitch: r?.kinds ? (r.kinds[i] === 0 ? 1500 : r.kinds[i] === 1 ? 480 : 900) : 900 }))
-    const secs = Math.max(6, Math.min(30, mem.length * 0.2))
+    const secs = playSeconds((q - p) / s.fs / 3600)
     setStarting(true)
-    api.signal(s.id, p, q, 400).then(env => {
-      const mid = env.lo.map((v, i) => (v + env.hi[i]) / 2)
-      let lo = Infinity, hi = -Infinity
-      for (const v of mid) { if (v < lo) lo = v; if (v > hi) hi = v }
+    api.sound(s.id, p, q, controlPoints(secs)).then(snd => {
       setStarting(false)
-      stopRef.current = play(ctx, mid.map(v => (v - lo) / ((hi - lo) || 1)), events, secs,
+      stopRef.current = play(ctx, noteFreqs(snd.values, snd.lo, snd.hi), secs,
         f => setFrac(f), () => { stopRef.current = null; setFrac(null) })
     }, () => { setStarting(false); void ctx.close() })
   }
@@ -58,7 +51,7 @@ export function TrainDetail({ t, L }: { t: Train; L: Library }) {
         {t.cv != null && <span className="muted small">gaps vary by {Math.round(t.cv * 100)}% (CV {fmtNum(t.cv, 2)})</span>}
         <span className="grow" />
         <button className={`btn small listen-btn${frac !== null ? ' on' : ''}`} onClick={listen} data-testid="train-listen">
-          {starting ? 'Starting…' : frac !== null ? 'Stop' : r?.two_kinds ? 'Listen: thin ticks, wide tocks' : 'Listen to it'}</button>
+          {starting ? 'Starting…' : frac !== null ? 'Stop' : 'Listen to it'}</button>
       </div>
       {r?.two_kinds && r.kinds && <>
         <div className="kinds">

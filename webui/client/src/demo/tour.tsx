@@ -16,9 +16,9 @@ export const STEPS: TourStep[] = [
     text: 'The strip on top is all 24 hours. Drag on it to move the window.' },
   { route: 'explore', target: 'auto', title: 'Find them all', wait: 'auto',
     text: 'Press Auto-detect: MycoWave finds every drop on its own, and shades each by how sure it is.' },
-  // 7 Dec: the heartbeat, heard
+  // 7 Dec: the heartbeat, heard (10 Dec: in Dwij's MycoKit sound, sound.ts)
   { route: 'explore', target: 'listen', title: 'Hear it', wait: 'listen',
-    text: "Press Listen: these four hours replay in 16 seconds, every drop a beat. That is a lion's mane's heartbeat." },
+    text: "Press Listen: these four hours play in 40 seconds. A higher voltage plays a higher note, so each drop is a dip in pitch. That is a lion's mane's heartbeat." },
   { route: 'explore', target: 'trace', title: 'Mark a stretch', wait: 'span', skip: 'span',
     text: 'Drag across the trace to mark a stretch, or tap one of the purple drops.' },
   { route: 'explore', target: 'analyse-btn', title: 'Take it apart', wait: 'analyse',

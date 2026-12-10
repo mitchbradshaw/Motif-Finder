@@ -127,6 +127,9 @@ async def walk_stops(page, timed, shot):
     await timed("library", page.click('[data-testid="to-library"]'), '[data-testid^="fam-"]')
     # 7 Dec: inside the first long train, its rhythm
     await timed("train rhythm", page.click('[data-testid^="train-inside-"] >> nth=0'), '[data-testid^="train-detail-"]')
+    # 10 Dec: the train heard in Dwij's MycoKit sound (started, then stopped)
+    await timed("train listen", page.click('[data-testid="train-listen"]'), '[data-testid="train-listen"].on')
+    await page.click('[data-testid="train-listen"]')
     await timed("family", page.click('[data-testid^="fam-"] >> nth=0'), '[data-testid="family-detail"]')
     await timed("seed(family)", page.click('[data-testid="family-seed"]'), '[data-testid="seed-summary"], [data-testid="seed-searching"]')
     await page.wait_for_selector('[data-testid="seed-summary"]', timeout=30000)
@@ -140,6 +143,15 @@ async def walk_stops(page, timed, shot):
         await page.mouse.move(pad["x"] + pad["width"] * fx, pad["y"] + pad["height"] * fy, steps=8)
     await page.mouse.up()
     await timed("seed(drawn)", page.click('[data-testid="sketch-search"]'), '[data-testid="seed-verdict"]', timeout=30000)
+    # 10 Dec: shapes with names. Dwij's clip plays (its playhead moves, so the sound really runs), is stopped, and the
+    # shape's search opens; a shape traced from another recording says why it cannot be searched
+    await timed("named(sharkfin)", page.click('[data-testid="named-sharkfin"]'), '[data-testid="named-panel"]')
+    await timed("named clip", page.click('[data-testid="clip-play-02"]'), '.named-playhead')
+    await page.wait_for_function("() => { const p = document.querySelector('.named-playhead');"
+                                 " return !!p && parseFloat(p.style.left) > 12 }", timeout=15000)
+    await page.click('[data-testid="clip-play-02"]')
+    await timed("named find", page.click('[data-testid="named-find"]'), '[data-testid="seed-verdict"]')
+    await timed("named(stegosaurus)", page.click('[data-testid="named-stegosaurus"]'), '[data-testid="named-why"]')
     # the last family: its own seed finds fewer than 3 matches closer than chance, so it is not on the shelf; the
     # Seed page must still answer it (a blank page here was a dead end)
     await timed("library again", page.click('[data-testid="stop-library"]'), '[data-testid^="fam-"]')

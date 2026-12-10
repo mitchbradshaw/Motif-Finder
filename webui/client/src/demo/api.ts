@@ -50,7 +50,19 @@ export type Match = { slice: number; dataset: string; index: number; length: num
 /** A seed: from the shelf, a marked stretch ('live'), or a drawing ('sketch': no recording, its length in seconds). */
 export type Seed = { id: string; name: string; dataset: string | null; slice: number | null; event?: string; family?: string | null;
   a: number; b: number; fs: number; exemplar: Snip; matches: Match[]; n_matches: number; null: number[]; null_draws: number;
-  cut: number | null; n_kept: number; kept_by_dataset: Record<string, number>; elapsed_s?: number; seconds?: number }
+  cut: number | null; n_kept: number; kept_by_dataset: Record<string, number>; elapsed_s?: number; seconds?: number;
+  clip?: number }
+/** Listen (10 Dec): a stretch as the notes Dwij's MycoKit sound plays, in mV, and the stretch's lowest and highest
+ *  sample (the scale's ends). */
+export type SoundPoints = { slice: number; a: number; b: number; n: number; units: string; values: number[]; lo: number; hi: number }
+/** One of Dwij's listen pages (scripts/neurips_demo/precompute_named.py): his graph and clip (in ./dwij/), his title,
+ *  length and speed, where his playhead runs over the graph (% of the image), and where the graph sits in the data. */
+export type NamedClip = { n: number; title: string; length: string; sound_s: number; speed: number; graph: string; sound: string;
+  where: string; frame: { left: number; width: number; top: number; bottom: number }; catalogue?: number;
+  source?: { file: string; channel0: number; start: number; stop: number; fs: number } }
+/** A shape with a name, its clips, and its single shape searched in advance (null: why_no_search says why). */
+export type NamedShape = { key: string; name: string; blurb: string; why_no_search: string | null; clips: NamedClip[]; seed: Seed | null }
+export type Named = { built: string; source: string; credit: string; shapes: NamedShape[] }
 export type SeedIndexEntry = { id: string; name: string; dataset: string; family: string | null; n_kept: number }
 export type DatasetStats = { n: number; rate_per_h: number[]; intervals: { edges_s: number[]; counts: number[] } | null;
   median_interval_s: number | null; cv: number | null; lv: number | null; scatter: [number, number][];
@@ -131,6 +143,11 @@ export const api = {
     p.catch(() => cache.delete(key))
     return p
   },
+  /** Listen: n notes of slice sid's samples a..b, as Dwij's MycoKit sound plays them. */
+  sound: (sid: number, a: number, b: number, n: number) =>
+    cached<SoundPoints>(`/api/demo/sound/${sid}?a=${Math.round(a)}&b=${Math.round(b)}&n=${Math.round(n)}`),
+  /** Shapes with names: the lab's named shapes with Dwij's graphs and sound, each searched in advance. */
+  named: () => cached<Named>('/api/demo/named'),
   auto: (sid: number) => cached<{ slice: number; n: number; events: AutoEv[] }>(`/api/demo/auto/${sid}`),
   /** Machine vs human on one electrode: the researcher's accepted drops, how many Auto-detect found (one to one), how
    *  many of Auto-detect's drops on judged stretches the researcher accepted, and where one Auto-detect drop spans

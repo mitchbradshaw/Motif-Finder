@@ -1,12 +1,14 @@
 /* Stop 7 · Seed search: "find more like this one". A shelf of seeds searched in advance over every channel, and
    the stretch the visitor marked in Explore, searched live. A match counts when it is closer than chance allows:
-   the cut is set where the same search on noise copies of the channels would rarely reach. */
+   the cut is set where the same search on noise copies of the channels would rarely reach. Under the shelf, shapes
+   with names (10 Dec, named.tsx): the lab's named shapes with Dwij's graphs and sound, each searched in advance. */
 import { useEffect, useMemo, useState } from 'react'
 import { Hist, Spark } from '../charts'
 import { api, breadth, fmtDur, fmtH, go, numWord, useDemo } from '../store'
-import type { Seed, SeedIndexEntry } from '../api'
+import type { Named, Seed, SeedIndexEntry } from '../api'
 import { tourSignal } from '../tour'
 import { PRESETS, SKETCH_LENGTHS, SketchPad, isFlat, preset } from '../sketch'
+import { NamedPanel, NamedShelf } from '../named'
 
 /** Live results by stretch, for the life of the page: coming back to the Seed page does not search again. */
 const LIVE = new Map<string, Seed>()
@@ -22,6 +24,18 @@ export function SeedPage() {
   const [searching, setSearching] = useState(false)
   useEffect(() => { api.seeds().then(r => setSeeds(r.seeds), e => setErr(String(e.message || e))) }, [])
   useEffect(() => { api.seedIndex().then(setIndex, () => { /* the full seeds draw the shelf then */ }) }, [])
+  // shapes with names (10 Dec): a store made before then has none, and says so on the page
+  const [named, setNamed] = useState<Named | null>(null)
+  const [namedErr, setNamedErr] = useState<string | null>(null)
+  useEffect(() => { api.named().then(setNamed, e => setNamedErr(String(e.message || e))) }, [])
+  const namedKey = thread.seed?.startsWith('named:') ? thread.seed.slice('named:'.length) : null
+  const shape = namedKey ? named?.shapes.find(x => x.key === namedKey) ?? null : null
+  // a shape picked from its shelf opens under both shelves: bring it into view
+  useEffect(() => {
+    if (!shape) return
+    const t = window.setTimeout(() => document.querySelector('[data-testid="named-panel"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)
+    return () => window.clearTimeout(t)
+  }, [shape?.key])
   // the stretch searched live: the one the visitor asked about, else (an older thread) the marked one. It is a seed
   // only when it can be searched: 8 samples to 5 minutes
   const at: [number, number, number] | null = thread.seedAt ?? (thread.span ? [thread.slice, thread.span[0], thread.span[1]] : null)
@@ -76,8 +90,16 @@ export function SeedPage() {
   const answer = <>
     {err && <div className="card error-line">{err}</div>}
     {searching && <div className="card searching" data-testid="seed-searching"><span className="spinner" /> Searching {breadth(m).channels} channels in {numWord(breadth(m).species)} species…</div>}
-    {!chosen && !searching && !err && !drawing && <div className="card hint-card">Pick a seed above{span ? ', or search for your marked stretch' : ''}, or draw your own.</div>}
-    {chosen && !searching && <SeedResult s={chosen} />}
+    {namedKey ? (shape && named
+      ? <NamedPanel key={shape.key} shape={shape} credit={named.credit}
+          searchedWhere={`all ${breadth(m).channels} electrodes of the ${numWord(breadth(m).recordings)} recordings`}>
+          {shape.seed && <SeedResult s={shape.seed} />}
+        </NamedPanel>
+      : !namedErr && <div className="card searching"><span className="spinner" /> Opening the shape…</div>)
+      : <>
+        {!chosen && !searching && !err && !drawing && <div className="card hint-card">Pick a seed above{span ? ', or search for your marked stretch' : ''}, or draw your own.</div>}
+        {chosen && !searching && <SeedResult s={chosen} />}
+      </>}
   </>
   // drawing: the pad comes first, its answer right under it, and the shelf after both. Nothing that loads later sits
   // above the pad, so it cannot move under a finger mid-stroke.
@@ -107,6 +129,9 @@ export function SeedPage() {
           </button>
         })}
       </div>
+      <div className="sub-h shelf-h named-h">Shapes with names <span className="muted">· names from the lab's catalogue; graphs and sound from Dwij's MycoKit</span></div>
+      {named && <NamedShelf shapes={named.shapes} current={namedKey} onPick={key => set({ seed: `named:${key}` })} />}
+      {namedErr && <div className="card error-line" data-testid="named-error">Shapes with names: {namedErr}</div>}
 
       {!drawing && answer}
     </div>

@@ -2,7 +2,7 @@
    pool, v4, drops only); a drag marks a stretch to analyse or to search for. */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Overview, Trace, type Box } from '../charts'
-import { audioContext, play, playSeconds, takeArmedAudio } from '../sound'
+import { audioContext, controlPoints, noteFreqs, play, playSeconds, takeArmedAudio } from '../sound'
 import { api, fmtDur, fmtH, fmtHms, go, numWord, useAsync, useDemo } from '../store'
 import { onTourSkip, tourSignal } from '../tour'
 
@@ -77,33 +77,29 @@ export function ExplorePage() {
   const spanS = span ? (span[1] - span[0]) / s.fs : 0
   const seedWin = span ? seedWindow(s.n, s.fs, span[0], span[1], auto.data?.events ?? []) : null
 
-  // Hear it (7 Dec): the view as sound, the drops as beats, a playhead on the trace
+  // Listen (10 Dec): the view as Dwij's MycoKit sound (higher voltage, higher note; a drop is a fall in pitch), with a
+  // playhead on the trace. Auto-detect's drops are drawn while it plays, so a fall can be seen as it is heard.
   const [playhead, setPlayhead] = useState<number | null>(null)
   const [starting, setStarting] = useState(false)
+  const [soundErr, setSoundErr] = useState<string | null>(null)
   const stopRef = useRef<(() => void) | null>(null)
   useEffect(() => () => stopRef.current?.(), [])
   useEffect(() => { stopRef.current?.() }, [s.id, a, b])
   const listen = (pre?: AudioContext) => {
     if (stopRef.current) { stopRef.current(); if (pre) void pre.close(); return }
     const ctx = pre ?? audioContext()    // inside the tap: iPad Safari plays only what a tap started
-    if (!ctx) return
+    if (!ctx) { setSoundErr('This browser cannot play sound.'); return }
     if (!thread.autoOn) set({ autoOn: true })
     tourSignal('listen')
     setStarting(true)
+    setSoundErr(null)
     const [p, q] = [a, b]
-    api.signal(s.id, p, q, 400).then(env => {
-      const mid = env.lo.map((v, i) => (v + env.hi[i]) / 2)
-      let lo = Infinity, hi = -Infinity
-      for (const v of mid) { if (v < lo) lo = v; if (v > hi) hi = v }
-      const curve = mid.map(v => (v - lo) / ((hi - lo) || 1))
-      const evs = (auto.data?.events ?? []).filter(e => e.e > p && e.s < q)
-      let dmax = 1e-9
-      for (const e of evs) dmax = Math.max(dmax, Math.abs(e.depth_mv ?? 0))
-      const events = evs.map(e => ({ at: ((e.extremum ?? e.s) - p) / (q - p), depth: Math.abs(e.depth_mv ?? 0) / dmax }))
+    const secs = playSeconds((q - p) / s.fs / 3600)
+    api.sound(s.id, p, q, controlPoints(secs)).then(r => {
       setStarting(false)
-      stopRef.current = play(ctx, curve, events, playSeconds((q - p) / s.fs / 3600),
+      stopRef.current = play(ctx, noteFreqs(r.values, r.lo, r.hi), secs,
         f => setPlayhead(p + f * (q - p)), () => { stopRef.current = null; setPlayhead(null) })
-    }, () => { setStarting(false); void ctx.close() })
+    }, e => { setStarting(false); setSoundErr(String(e?.message || e)); void ctx.close() })
   }
   const playLen = playSeconds(width / s.fs / 3600)
   // arrived from the welcome screen's "Hear the heartbeat": play as soon as the drops are known
@@ -144,11 +140,13 @@ export function ExplorePage() {
           <div className="zoombar">
             {ZOOMS.map(([l, sec]) => <button key={l} className={`zoom${Math.abs(width - sec * s.fs) < 2 ? ' on' : ''}`} onClick={() => zoom(sec)}>{l}</button>)}
             <button className={`zoom listen${playhead != null ? ' on' : ''}`} onClick={() => listen()} data-testid="listen-btn" data-tour="listen"
-              title="Hear this stretch: the voltage as a tone, every drop as a beat">
+              title="Hear this stretch: higher voltage plays a higher note, so a drop is a fall in pitch (Dwij's MycoKit sound)">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M11 5 6 9H2v6h4l5 4V5z" />{playhead == null && <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />}</svg>
               {starting ? 'Starting…' : playhead != null ? 'Stop' : 'Listen'}</button>
-            {playhead != null && <span className="muted small" data-testid="listen-note">{fmtDur(width / s.fs)} in {Math.round(playLen)} s</span>}
+            {playhead != null && <span className="muted small" data-testid="listen-note">{fmtDur(width / s.fs)} played
+              in {playLen} s, {Math.round(width / s.fs / playLen)}× faster than real time</span>}
+            {soundErr && <span className="error-line small" data-testid="listen-error">{soundErr}</span>}
             <span className="grow" />
             <button className="zoom" onClick={() => setView(a + width / 2 - width * 0.75)} aria-label="earlier">◀</button>
             <span className="muted small">{fmtH(a, s.fs)} – {fmtH(b, s.fs)}</span>

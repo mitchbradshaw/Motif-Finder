@@ -292,3 +292,68 @@ Decided, and why:
 - Python 3.10 itself.
 
 Until then, `Read me first.txt` says what to do at each of those points.
+
+## 2026-12-10: Dwij's sound, and shapes with names (researcher)
+
+The brief came in two parts. First: "can you inspect this repository, and suggest ways it can maybe be integrated into
+the demo website?" (Dwij's MycoKit site, github.com/Dwij612/fungikit-website). Then, of the five suggestions: "Add 1,
+and refactor the audio-listening part of the demo to match the sonification algorithm and output of dwijs website."
+
+**In plain words.** Dwij's website plays twelve of the lab's favourite stretches as sound. One organ-like note follows
+the line on the graph, the way a singer would trace it: up when the voltage goes up, down when it falls. Each stretch
+takes 20 to 45 seconds. The demo's Listen had its own sound, a tone plus a knock on every drop. It now plays exactly
+as his clips do, so a visitor who has heard his clips hears the demo's recordings in the same voice. His twelve clips
+and graphs are in the demo too, under their shape names, with a button that asks MycoWave where else each shape
+turns up.
+
+Decided, and why:
+
+1. **The output is his listen pages' MP3s, not his study pages' player.** His site plays sound two ways. The study
+   pages have a live player: four triangle-wave voices, one per probe, each scaled from the 2nd to the 98th
+   percentile. The listen pages play pre-made MP3s, and those are what a visitor hears and what the demo now shows.
+   Decoding the MP3s and tracking their pitch gave the rule they follow:
+   - **Notes:** ten steps of the A major pentatonic from A4 (A4 B4 C♯5 E5 F♯5 A5 B5 C♯6 E6 F♯6). A value plays step
+     round((v − lo) / (hi − lo) × 9), where lo and hi are the stretch's lowest and highest sample. With that range
+     the notes agree with his pitch tracks 95–99% of the time on graphs 1, 2, 3, 4, 6, 8 and 9; the percentile range
+     of his live player gives 57–97%.
+   - **Pace:** 20 notes a second of sound, each the mean of its share of the samples (his site's `bucket()`). A faster
+     pace changes nothing he plays: the agreement stops rising at 20 a second.
+   - **Tone:** harmonics 1–4 at 1, 0.35, 0.15 and 0.06 (his "soft organ"), a 30 ms glide into each note, 0.3 s fades,
+     peaking at 0.571 of full scale. A render of the port against his `sound_02.mp3` differs by a median of 0.000
+     semitones, and is as loud (RMS 0.367 against his 0.366).
+   - **Length:** under an hour plays in 20 s, up to four hours in 40 s, longer in 45 s. His clips fix 20 s up to
+     18.1 min, 40 s at 2.4–2.6 h and 45 s from 7.3 h. Where the steps fall between those is a choice: 20 to 40 s
+     somewhere from 18 min to 2.4 h (one hour here), 40 to 45 s somewhere from 2.6 to 7.3 h (four hours here, which
+     keeps the tour's view at 40 s).
+   - **iPhone and iPad:** the ring switch mutes web sound unless the page declares itself a media player. The fix is
+     his (`navigator.audioSession`, and a silent clip played from the tap on older iOS).
+2. **No knock on each drop any more.** His sound has none: a drop is heard as a dip in pitch, which is also what it
+   looks like. The cost is inside a train. "Listen: thin ticks, wide tocks" played CH14's two kinds of drop at two
+   pitches; the button is now "Listen to it". The two kinds are still drawn; in the sound they differ only in how
+   long each dip lasts.
+3. **The station sends the notes, not the trace** (`GET /api/demo/sound/{slice}?a&b&n`): the n bucket means and the
+   stretch's true lowest and highest sample. The trace route sends min/max envelopes for drawing, which would not
+   give his scale's ends.
+4. **The names come with their own graphs, so no one has to match names to shapes by eye.** The first suggestion
+   said someone would have to decide which demo shape is which name. Dwij's graphs settle it: digitised from his
+   PNGs and searched in M2_aug at 1 Hz, graphs 1–10 each come back at a z-normalised distance of 0.006–0.15 per root
+   sample. Six are sequences of the hand-labelled catalogue (119–124) and sit within 4–18 s of its spans. The names
+   are the catalogue's; his titles quote them.
+5. **Each shape is searched by its single shape, in advance, with the live search's own code** (`precompute_named.py`
+   calls `demo_live.search_exemplar`: all 16 electrodes, their noise copies, the core's cut). The booth does no live
+   work for it and gives the answer a live search would:
+   - **Sharkfin** (the 16.8 min clip): 1 match closer than chance, in oyster.
+   - **Crested wave** (8.1 min): 5, all oyster.
+   - **Furry caterpillar** (2.8 min): 17, of which 15 are oyster and 2 chocolate oyster.
+   - **Halfdome** (5 min): none. Its closest matches are mostly oyster, but the noise copies come as close.
+
+   Three shapes cannot be searched, and each says why on screen. The mixed medley is 9.2 h, and a seed may be at most
+   a quarter of the 24 h day. Spore drop and stegosaurus Dwij traced from plots of E02 (white and pink oyster), a
+   recording not in this demo.
+6. **His files are copied unchanged and credited on screen.** The 12 PNG and 12 MP3 files (7 MB, commit `20762f9`)
+   are in `webui/client/src/demo/dwij/` with a README, bundled into the NeurIPS build only. The page says "Graphs and
+   sound: Dwij's MycoKit listen pages. Names: the lab's shape catalogue."
+
+**Open: which species are graphs 1–10?** Dwij's pages call them lion's mane (E01). They are M2_aug, which the
+researcher's 3 Nov ruling and this demo call oyster. The demo labels them "Oyster (M2_aug)" to agree with its own
+pages. If the ruling is right, his pages need the correction; if not, `demo_config.py` does.

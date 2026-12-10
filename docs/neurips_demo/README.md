@@ -58,7 +58,8 @@ When memory runs short, Windows moves part of the search helper to disk, and a l
 The eight stops, in the rail on the left:
 
 1. **Explore** one electrode's 24 hours. Auto-detect draws every drop it finds (the 24 Nov drop pool, v4). Drag to
-   mark a stretch. **Listen** replays the view as sound, every drop a beat (4 hours in 16 s). **Show accepted drops**
+   mark a stretch. **Listen** plays the view in Dwij's MycoKit sound: a higher voltage plays a higher note, so each
+   drop is a dip in pitch (4 hours in 40 s; DECISIONS.md, 10 Dec). **Show accepted drops**
    puts the researcher's accepted drops (along the bottom) under Auto-detect's (along the top), with how well they
    agree on that electrode.
 2. **Analyse** the stretch: the thesis drop detector, step by step (raw → cleaned → events → their shapes).
@@ -69,10 +70,13 @@ The eight stops, in the rail on the left:
    judged the same stretch.
 6. **Library:** your accepted drops in these recordings, in shape families, and the trains they form. A train of ten
    or more opens ("look inside") to its rhythm. CH14's thin and wide drops take turns, and its Listen button plays
-   them as ticks and tocks.
+   the train in the same sound as Explore.
 7. **Seed search:** a shelf of seeds searched in advance, plus any stretch a visitor marks, searched live. A stretch
    over 5 minutes is searched by its deepest drop (or its middle 5 minutes), and one under 30 s is widened to 30 s.
    **Draw a shape** (the first card) searches any curve a visitor draws, live, and says which mushrooms make it.
+   **Shapes with names** (under the shelf, 10 Dec): the lab catalogue's named shapes (sharkfin, crested wave, furry
+   caterpillar, halfdome, and three to listen to), each with Dwij's graph and sound from his MycoKit listen pages.
+   "Find more like this" shows the single shape searched over all 16 electrodes.
 8. **Spike statistics:** the four recordings side by side. It opens with how regular each one's beat is, from
    clockwork to bursts. Then rate, gaps (CV, LV), depth against width, every event at its own size, the
    steepest-slope rose.
@@ -90,6 +94,7 @@ Run everything from the demo checkout, in order. The scripts read the real `DATA
     "/c/ProgramData/anaconda3/python.exe" scripts/neurips_demo/precompute_chains.py --workers 3
     "/c/ProgramData/anaconda3/python.exe" scripts/neurips_demo/precompute_extras.py
     ../CNN/webui/.venv/Scripts/python.exe scripts/neurips_demo/precompute_summaries.py
+    ../CNN/webui/.venv/Scripts/python.exe scripts/neurips_demo/precompute_named.py
     cd webui/client && npm run build:neurips
 
 What to change, and where:
@@ -117,6 +122,18 @@ It does not need the real `DATA/`: everything the demo reads is in `DATA/neurips
 |---|---|
 | `DATA/neurips_demo/store` | 161 MB |
 | `DATA/neurips_demo/slices` | 16 MB |
+
+## Dwij's sound and shapes with names: how they were checked (2026-12-10)
+
+- **Unit tests:** `tests/test_neurips_demo_sound.py` (6) runs the sound module under Node. Its last test plays Dwij's
+  single-sharkfin stretch and lands on 97.6% of the 336 notes his clip settles on. The demo's server tests (26, with
+  the sound points and the shapes file), the rhythm tests, the take-home tests and `tests/test_import_boundaries.py`
+  pass. The client type-checks and builds.
+- **The walk** now also starts and stops a train's Listen, plays Dwij's single-sharkfin clip until its playhead
+  moves, opens that shape's search, and opens Stegosaurus, which says why it cannot be searched. 43 steps, no console
+  error, failed request or red card. The tour walk passes, and its Hear-it step plays 4 h in 40 s.
+- **His MP3s stream:** a station answers a byte-range request with 206 and never gzips audio, which Safari needs.
+- The video (`record_tour.py`) was not re-recorded: the one sent on 8 Dec still shows the old Listen caption.
 
 ## A copy for one person: the take-home zip and the tour video (2026-12-08)
 

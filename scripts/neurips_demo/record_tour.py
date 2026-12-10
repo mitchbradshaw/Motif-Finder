@@ -221,7 +221,8 @@ async def tour(v: Visitor, errs: list):
             await v.click('[data-testid="auto-btn"]', after=1.2)
         elif title == "Hear it":
             await v.click('[data-testid="listen-btn"]', after=0.6)
-            await v.caption("Listen plays these four hours as sound, every drop a beat. <i>(This video is silent.)</i>")
+            await v.caption("Listen plays these four hours as sound: a higher voltage plays a higher note, so each drop "
+                            "is a dip in pitch. <i>(This video is silent.)</i>")
             await v.pause(4.5)
             await v.click('[data-testid="listen-btn"]', after=0.3)       # stop the sound
             await v.caption(None)
